@@ -102,7 +102,8 @@ a {
 
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
 }
 
@@ -118,213 +119,176 @@ textarea {
   resize: vertical;
 }
 
+
 /* ============================================================
    02 — DESIGN TOKENS / CSS VARIABLES
    ============================================================ */
 
-/*
-  :root
+/* الوضع الفاتح — الوضع الافتراضي */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
 
-  هنا نضع المتغيرات العامة للموقع.
-
-  وهذه من أهم أجزاء الـTemplate.
-
-  بدل أن نكتب اللون في عشرات الأماكن:
-
-  #0a1633
-
-  سنكتب:
-
-  var(--color-primary)
-
-  وإذا أردنا تغيير هوية الموقع بالكامل
-  يمكننا تغيير القيمة هنا فقط.
-*/
-
-:root {
-  /* ----------------------------------------------------------
-     COLORS
-     ---------------------------------------------------------- */
-
-  /*
-    اللون الأساسي:
-
-    Navy / Dark Navy
-
-    سيكون هو اللون الرئيسي للهوية.
-  */
-
+  /* Brand Colors */
   --color-primary: #0b1833;
-
-  /*
-    درجة أغمق من الكحلي.
-
-    سنستخدمها في بعض الخلفيات والعناصر.
-  */
-
   --color-primary-dark: #071125;
-
-  /*
-    درجة أفتح من الكحلي.
-  */
-
   --color-primary-light: #14284d;
 
-  /*
-    اللون الذهبي الأساسي.
-
-    سيكون Accent Color للموقع.
-  */
-
   --color-secondary: #c9a45c;
-
-  /*
-    ذهبي أفتح.
-
-    يمكن استخدامه في Hover وبعض التفاصيل.
-  */
-
   --color-secondary-light: #dfc27d;
 
-  /*
-    لون الخلفية الأساسي.
-  */
-
+  /* Backgrounds & Surfaces */
   --color-background: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-muted: #f1f3f6;
 
-  /*
-    لون الخلفيات البيضاء.
-  */
+  /* Text */
+  --color-text: #172033;
+  --color-text-muted: #667085;
+  --color-text-on-dark: #ffffff;
+  --color-text-on-primary: #ffffff;
+  --color-text-on-accent: #0b1833;
+
+/* Gold for text on light backgrounds */
+--color-secondary-text: #8a641f;
+
+  /* Borders */
+  --color-border: #e4e7ec;
+  --color-border-strong: #cbd1da;
+
+  /* Transparent Colors */
+  --color-overlay: rgba(255, 255, 255, 0.92);
+  --color-overlay-border: rgba(228, 231, 236, 0.8);
+
+  --color-text-on-dark-muted: rgba(255, 255, 255, 0.75);
+  --color-text-on-dark-soft: rgba(255, 255, 255, 0.65);
+  --color-text-on-dark-subtle: rgba(255, 255, 255, 0.55);
+  --color-text-on-dark-faint: rgba(255, 255, 255, 0.48);
+
+  --color-dark-surface: rgba(255, 255, 255, 0.05);
+  --color-dark-border: rgba(255, 255, 255, 0.1);
+  --color-dark-border-soft: rgba(255, 255, 255, 0.2);
+
+  --color-accent-soft: rgba(201, 164, 92, 0.15);
+  --color-accent-border: rgba(201, 164, 92, 0.35);
+  --color-accent-border-hover: rgba(201, 164, 92, 0.5);
+  --color-accent-focus: rgba(201, 164, 92, 0.12);
+
+  --color-hero-button-border: rgba(255, 255, 255, 0.5);
+
+  /* WhatsApp Brand */
+  --color-whatsapp: #25d366;
+  --color-whatsapp-hover: #20bd5a;
+
+  /* Shadows */
+  --shadow-sm: 0 4px 20px rgba(7, 17, 37, 0.06);
+  --shadow-md: 0 15px 40px rgba(7, 17, 37, 0.1);
+  --shadow-header: 0 8px 30px rgba(7, 17, 37, 0.08);
+  --shadow-whatsapp: 0 8px 25px rgba(0, 0, 0, 0.18);
+
+  /* Fixed Neutral Colors */
+  --color-white: #ffffff;
+
+  /* Typography */
+  --font-primary: "Inter", sans-serif;
+  --font-size-base: 16px;
+  --line-height-base: 1.6;
+
+  /* Layout */
+  --container-width: 1200px;
+  --container-padding: 24px;
+  --section-padding: 100px;
+
+  /* Radius */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+
+  /* Transitions */
+  --transition: 0.3s ease;
+
+  /* Placeholder */
+--color-placeholder: #697386;
+
+/* Focus Ring */
+--color-focus-ring: #8a641f;
+
+/* Disabled Elements */
+--color-disabled-bg: #e4e7ec;
+--color-disabled-text: #697386;
+--color-disabled-border: #cbd1da;
+}
+
+/* الوضع الداكن */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+--color-primary: #0b1833;
+--color-primary-dark: #080f1e;
+--color-primary-light: #172642;
+
+--color-secondary: #dfc27d;
+--color-secondary-light: #ead49e;
+
+  --color-background: #0c1424;
+  --color-surface: #121e32;
+  --color-surface-raised: #192740;
+  --color-surface-muted: #17243a;
+
+  --color-text: #edf2fa;
+  --color-text-muted: #a6b2c5;
+  --color-text-on-dark: #ffffff;
+  --color-text-on-primary: #ffffff;
+  --color-text-on-accent: #0b1833;
+
+  --color-border: #293851;
+  --color-border-strong: #40516b;
+
+  --color-overlay: rgba(12, 20, 36, 0.94);
+  --color-overlay-border: rgba(255, 255, 255, 0.1);
+
+  --color-text-on-dark-muted: rgba(255, 255, 255, 0.82);
+  --color-text-on-dark-soft: rgba(255, 255, 255, 0.72);
+  --color-text-on-dark-subtle: rgba(255, 255, 255, 0.62);
+  --color-text-on-dark-faint: rgba(255, 255, 255, 0.5);
+
+/* Gold for text on dark backgrounds */
+--color-secondary-text: #dfc27d;
+
+  --color-dark-surface: rgba(255, 255, 255, 0.06);
+  --color-dark-border: rgba(255, 255, 255, 0.12);
+  --color-dark-border-soft: rgba(255, 255, 255, 0.2);
+
+  --color-accent-soft: rgba(223, 194, 125, 0.12);
+  --color-accent-border: rgba(223, 194, 125, 0.35);
+  --color-accent-border-hover: rgba(223, 194, 125, 0.55);
+  --color-accent-focus: rgba(223, 194, 125, 0.16);
+
+  --color-hero-button-border: rgba(255, 255, 255, 0.5);
+
+  --color-whatsapp: #25d366;
+  --color-whatsapp-hover: #20bd5a;
+
+  --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 15px 40px rgba(0, 0, 0, 0.3);
+  --shadow-header: 0 8px 30px rgba(0, 0, 0, 0.25);
+  --shadow-whatsapp: 0 8px 25px rgba(0, 0, 0, 0.3);
 
   --color-white: #ffffff;
 
-  /*
-    لون النص الأساسي.
-  */
+  /* Placeholder */
+--color-placeholder: #a6b2c5;
 
-  --color-text: #172033;
+/* Focus Ring */
+--color-focus-ring: #ead49e;
 
-  /*
-    لون النص الثانوي.
-
-    سنستخدمه للنصوص الأقل أهمية.
-  */
-
-  --color-text-muted: #697386;
-
-  /*
-    لون الحدود.
-  */
-
-  --color-border: #e4e7ec;
-
-  /* ----------------------------------------------------------
-     TYPOGRAPHY
-     ---------------------------------------------------------- */
-
-  /*
-    الخط الأساسي للموقع.
-
-    Inter تم استيراده في HTML.
-  */
-
-  --font-primary: "Inter", sans-serif;
-
-  /*
-    حجم النص الأساسي.
-  */
-
-  --font-size-base: 16px;
-
-  /*
-    ارتفاع السطر الأساسي.
-
-    line-height أكبر قليلًا يجعل القراءة أسهل.
-  */
-
-  --line-height-base: 1.6;
-
-  /* ----------------------------------------------------------
-     LAYOUT
-     ---------------------------------------------------------- */
-
-  /*
-    أقصى عرض للـContainer.
-
-    عندما تصبح الشاشة أكبر من هذا الحجم
-    لن يتمدد المحتوى بلا حدود.
-  */
-
-  --container-width: 1200px;
-
-  /*
-    المسافة الداخلية الأفقية للـContainer
-    على الشاشات الصغيرة.
-  */
-
-  --container-padding: 24px;
-
-  /*
-    المسافة العمودية الأساسية بين الأقسام.
-  */
-
-  --section-padding: 100px;
-
-  /* ----------------------------------------------------------
-     BORDER RADIUS
-     ---------------------------------------------------------- */
-
-  /*
-    زوايا صغيرة.
-  */
-
-  --radius-sm: 8px;
-
-  /*
-    زوايا متوسطة.
-  */
-
-  --radius-md: 14px;
-
-  /*
-    زوايا كبيرة.
-
-    سنستخدمها في Cards وبعض العناصر الرئيسية.
-  */
-
-  --radius-lg: 24px;
-
-  /* ----------------------------------------------------------
-     SHADOWS
-     ---------------------------------------------------------- */
-
-  /*
-    Shadow خفيف جدًا.
-
-    مناسب للكروت والعناصر البيضاء.
-  */
-
-  --shadow-sm: 0 4px 20px rgba(7, 17, 37, 0.06);
-
-  /*
-    Shadow أكبر.
-
-    سنستخدمه عند الحاجة لإعطاء عنصر
-    أهمية بصرية أكبر.
-  */
-
-  --shadow-md: 0 15px 40px rgba(7, 17, 37, 0.1);
-
-  /* ----------------------------------------------------------
-     TRANSITIONS
-     ---------------------------------------------------------- */
-
-  /*
-    مدة الانتقال المستخدمة في Hover وغيرها.
-  */
-
-  --transition: 0.3s ease;
+/* Disabled Elements */
+--color-disabled-bg: #293851;
+--color-disabled-text: #a6b2c5;
+--color-disabled-border: #40516b;
 }
+
 
 /* ============================================================
    03 — BODY
@@ -494,7 +458,7 @@ h3 {
 
   margin-bottom: 16px;
 
-  color: var(--color-secondary);
+  color: var(--color-secondary-text);
 
   font-size: 0.8rem;
 
@@ -587,8 +551,7 @@ h3 {
 */
 
 .btn-primary {
-  color: var(--color-primary);
-
+  color: var(--color-text-on-accent);
   background-color: var(--color-secondary);
 }
 
@@ -607,21 +570,15 @@ h3 {
 */
 
 .btn-secondary {
-  color: var(--color-primary);
-
+  color: var(--color-text);
   background-color: transparent;
-
-  border-color: var(--color-primary);
+  border-color: var(--color-border-strong);
 }
 
-/*
-  Hover للزر الثانوي.
-*/
-
 .btn-secondary:hover {
-  color: var(--color-white);
-
-  background-color: var(--color-primary);
+  color: var(--color-text-on-accent);
+  background-color: var(--color-secondary);
+  border-color: var(--color-secondary);
 }
 
 /*
@@ -638,8 +595,7 @@ h3 {
 
 .hero .btn-secondary {
   color: var(--color-white);
-
-  border-color: rgba(255, 255, 255, 0.5);
+  border-color: var(--color-hero-button-border);
 }
 
 .hero .btn-secondary:hover {
@@ -664,16 +620,11 @@ h3 {
 
 .site-header {
   position: sticky;
-
   top: 0;
-
   z-index: 1000;
-
-  background-color: rgba(255, 255, 255, 0.92);
-
+  background-color: var(--color-overlay);
   backdrop-filter: blur(14px);
-
-  border-bottom: 1px solid rgba(228, 231, 236, 0.8);
+  border-bottom: 1px solid var(--color-overlay-border);
 }
 
 /*
@@ -697,12 +648,9 @@ h3 {
 */
 
 .logo {
-  color: var(--color-primary);
-
+  color: var(--color-text);
   font-size: 1.4rem;
-
   font-weight: 800;
-
   letter-spacing: -0.03em;
 }
 
@@ -740,7 +688,7 @@ h3 {
 */
 
 .nav-list a:hover {
-  color: var(--color-secondary);
+  color: var(--color-secondary-text);
 }
 
 /*
@@ -781,25 +729,15 @@ h3 {
 
 .header-cta {
   display: inline-flex;
-
   align-items: center;
-
   justify-content: center;
-
   min-height: 44px;
-
   padding-inline: 22px;
-
-  color: var(--color-white);
-
+  color: var(--color-text-on-primary);
   background-color: var(--color-primary);
-
   border-radius: 999px;
-
   font-size: 0.85rem;
-
   font-weight: 600;
-
   transition: all var(--transition);
 }
 
@@ -833,14 +771,10 @@ h3 {
 
 .menu-toggle span {
   display: block;
-
   width: 25px;
-
   height: 2px;
-
   margin: 5px 0;
-
-  background-color: var(--color-primary);
+  background-color: var(--color-text);
 }
 
 /* ============================================================
@@ -912,7 +846,7 @@ h3 {
 .hero #hero-description {
   max-width: 600px;
   margin-top: 24px;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--color-text-on-dark-muted);
   font-size: 1.1rem;
 }
 
@@ -946,7 +880,7 @@ h3 {
   content: "";
   position: absolute;
   inset: -20px;
-  border: 1px solid rgba(201, 164, 92, 0.35);
+  border: 1px solid var(--color-accent-border);
   border-radius: var(--radius-lg);
   transform: rotate(4deg);
   z-index: 0;
@@ -1025,22 +959,16 @@ h3 {
 
 .text-link {
   display: inline-flex;
-
   align-items: center;
-
   margin-top: 24px;
-
-  color: var(--color-primary);
-
+  color: var(--color-text);
   font-size: 0.9rem;
-
   font-weight: 600;
-
   transition: color var(--transition);
 }
 
 .text-link:hover {
-  color: var(--color-secondary);
+  color: var(--color-secondary-text);
 }
 
 /* ============================================================
@@ -1048,7 +976,7 @@ h3 {
    ============================================================ */
 
 .services {
-  background-color: var(--color-white);
+  background-color: var(--color-surface);
 }
 
 /*
@@ -1060,9 +988,7 @@ h3 {
 
 .services-grid {
   display: grid;
-
   grid-template-columns: repeat(3, 1fr);
-
   gap: 24px;
 }
 
@@ -1072,13 +998,9 @@ h3 {
 
 .service-card {
   padding: 36px;
-
   background-color: var(--color-background);
-
   border: 1px solid var(--color-border);
-
   border-radius: var(--radius-md);
-
   transition:
     transform var(--transition),
     box-shadow var(--transition),
@@ -1091,9 +1013,7 @@ h3 {
 
 .service-card:hover {
   transform: translateY(-8px);
-
-  border-color: rgba(201, 164, 92, 0.5);
-
+  border-color: var(--color-accent-border-hover);
   box-shadow: var(--shadow-md);
 }
 
@@ -1103,19 +1023,12 @@ h3 {
 
 .service-icon {
   width: 52px;
-
   height: 52px;
-
   display: grid;
-
   place-items: center;
-
   margin-bottom: 28px;
-
-  color: var(--color-primary);
-
-  background-color: rgba(201, 164, 92, 0.15);
-
+  color: var(--color-text);
+  background-color: var(--color-accent-soft);
   border-radius: 50%;
 }
 
@@ -1153,13 +1066,9 @@ h3 {
 
 .project-card {
   overflow: hidden;
-
-  background-color: var(--color-white);
-
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-
   border-radius: var(--radius-md);
-
   transition:
     transform var(--transition),
     box-shadow var(--transition);
@@ -1210,14 +1119,10 @@ h3 {
 */
 
 .project-category {
-  color: var(--color-secondary);
-
+  color: var(--color-secondary-text);
   font-size: 0.75rem;
-
   font-weight: 700;
-
   text-transform: uppercase;
-
   letter-spacing: 0.1em;
 }
 
@@ -1239,7 +1144,7 @@ h3 {
 }
 
 .testimonials .section-heading p:not(.eyebrow) {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--color-text-on-dark-soft);
 }
 
 .testimonials-grid {
@@ -1250,8 +1155,8 @@ h3 {
 
 .testimonial-card {
   padding: 36px;
-  background-color: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--color-dark-surface);
+  border: 1px solid var(--color-dark-border);
   border-radius: var(--radius-md);
 }
 
@@ -1287,7 +1192,7 @@ h3 {
 */
 
 .testimonial-message {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--color-text-on-dark-muted);
   font-size: 1.05rem;
 }
 
@@ -1315,15 +1220,10 @@ h3 {
 .testimonial-image {
   width: 64px;
   height: 64px;
-
   object-fit: cover;
-
   border-radius: 50%;
-
-  border: 2px solid rgba(255, 255, 255, 0.2);
-
+  border: 2px solid var(--color-dark-border-soft);
   display: block;
-
   flex-shrink: 0;
 }
 
@@ -1334,9 +1234,7 @@ h3 {
 
 .testimonial-info {
   display: flex;
-
   flex-direction: column;
-
   gap: 4px;
 }
 
@@ -1353,7 +1251,6 @@ h3 {
 
 .testimonial-author h3 {
   font-size: 0.95rem;
-
   color: var(--color-white);
 }
 
@@ -1371,11 +1268,8 @@ h3 {
 
 .testimonial-author span {
   display: block;
-
   margin-top: 3px;
-
-  color: rgba(255, 255, 255, 0.55);
-
+  color: var(--color-text-on-dark-subtle);
   font-size: 0.8rem;
 }
 
@@ -1384,28 +1278,21 @@ h3 {
    ============================================================ */
 
 .pricing {
-  background-color: var(--color-white);
+  background-color: var(--color-surface);
 }
 
 .pricing-grid {
   display: grid;
-
   grid-template-columns: repeat(3, 1fr);
-
   gap: 24px;
 }
 
 .pricing-card {
   position: relative;
-
   padding: 40px 32px;
-
   background-color: var(--color-background);
-
   border: 1px solid var(--color-border);
-
   border-radius: var(--radius-md);
-
   text-align: center;
 }
 
@@ -1426,8 +1313,7 @@ h3 {
 */
 
 .pricing-card.featured {
-  border: 2px solid var(--color-secondary);
-
+  border: 2px solid var(--color-secondary-text);
   transform: translateY(0);
 }
 
@@ -1446,35 +1332,22 @@ h3 {
 
 .pricing-badge {
   position: absolute;
-
   top: 0;
-
   left: 50%;
-
   transform: translate(-50%, -50%);
-
   padding: 6px 14px;
-
-  color: var(--color-primary);
-
+  color: var(--color-text-on-accent);
   background-color: var(--color-secondary);
-
   border-radius: 999px;
-
   font-size: 0.7rem;
-
   font-weight: 700;
-
   text-transform: uppercase;
 }
 
 .price {
   margin-block: 20px;
-
-  color: var(--color-primary);
-
+  color: var(--color-text);
   font-size: 3rem;
-
   font-weight: 700;
 }
 
@@ -1501,19 +1374,12 @@ h3 {
 
 .faq-item summary {
   display: flex;
-
   align-items: center;
-
   justify-content: space-between;
-
   padding-block: 24px;
-
-  color: var(--color-primary);
-
+  color: var(--color-text);
   font-weight: 600;
-
   cursor: pointer;
-
   list-style: none;
 }
 
@@ -1594,8 +1460,7 @@ h3 {
 
 .cta-content p:not(.eyebrow) {
   margin-top: 20px;
-
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--color-text-on-dark-muted);
 }
 
 /* ============================================================
@@ -1604,9 +1469,7 @@ h3 {
 
 .contact-content {
   display: grid;
-
   grid-template-columns: 0.8fr 1.2fr;
-
   gap: 80px;
 }
 
@@ -1624,8 +1487,7 @@ h3 {
 
 .contact-item h3 {
   margin-bottom: 8px;
-
-  color: var(--color-primary);
+  color: var(--color-text);
 }
 
 .contact-item p,
@@ -1634,7 +1496,7 @@ h3 {
 }
 
 .contact-item a:hover {
-  color: var(--color-secondary);
+  color: var(--color-secondary-text);
 }
 
 /* ============================================================
@@ -1643,25 +1505,19 @@ h3 {
 
 .contact-form {
   display: flex;
-
   flex-direction: column;
-
   gap: 20px;
 }
 
 .form-group {
   display: flex;
-
   flex-direction: column;
-
   gap: 8px;
 }
 
 .form-group label {
-  color: var(--color-primary);
-
+  color: var(--color-text);
   font-size: 0.85rem;
-
   font-weight: 600;
 }
 
@@ -1672,17 +1528,11 @@ h3 {
 .form-group input,
 .form-group textarea {
   width: 100%;
-
   padding: 15px 16px;
-
   color: var(--color-text);
-
-  background-color: var(--color-white);
-
+  background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-
   border-radius: var(--radius-sm);
-
   outline: none;
 
   transition:
@@ -1696,9 +1546,8 @@ h3 {
 
 .form-group input:focus,
 .form-group textarea:focus {
-  border-color: var(--color-secondary);
-
-  box-shadow: 0 0 0 4px rgba(201, 164, 92, 0.12);
+  border-color: var(--color-focus-ring);
+  box-shadow: 0 0 0 4px var(--color-accent-focus);
 }
 
 /* ============================================================
@@ -1706,8 +1555,7 @@ h3 {
    ============================================================ */
 
 .site-footer {
-  color: rgba(255, 255, 255, 0.7);
-
+  color: var(--color-text-on-dark-muted);
   background-color: var(--color-primary-dark);
 }
 
@@ -1717,11 +1565,8 @@ h3 {
 
 .footer-content {
   display: grid;
-
   grid-template-columns: 2fr 1fr 1fr;
-
   gap: 60px;
-
   padding-block: 70px;
 }
 
@@ -1735,7 +1580,6 @@ h3 {
 
 .footer-brand p {
   max-width: 300px;
-
   margin-top: 16px;
 }
 
@@ -1757,18 +1601,14 @@ h3 {
 
 .footer-links ul {
   display: flex;
-
   flex-direction: column;
-
   gap: 10px;
 }
 
 .footer-links a,
 .footer-social a {
-  color: rgba(255, 255, 255, 0.6);
-
+  color: var(--color-text-on-dark-subtle);
   font-size: 0.85rem;
-
   transition: color var(--transition);
 }
 
@@ -1779,11 +1619,8 @@ h3 {
 
 .footer-social {
   display: flex;
-
   flex-direction: column;
-
   align-items: flex-start;
-
   gap: 10px;
 }
 
@@ -1793,15 +1630,12 @@ h3 {
 
 .footer-bottom {
   padding-block: 24px;
-
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid var(--color-dark-border);
 }
 
 .footer-bottom p {
-  color: rgba(255, 255, 255, 0.45);
-
+  color: var(--color-text-on-dark-faint);
   font-size: 0.8rem;
-
   text-align: center;
 }
 
@@ -2039,7 +1873,7 @@ h3 {
 */
 
 .site-header.scrolled {
-  box-shadow: 0 8px 30px rgba(7, 17, 37, 0.08);
+  box-shadow: var(--shadow-header);
 }
 
 /* ============================================================
@@ -2061,21 +1895,13 @@ h3 {
 @media (max-width: 768px) {
   .main-nav.menu-open {
     display: block;
-
     position: absolute;
-
     top: 82px;
-
     left: 0;
-
     width: 100%;
-
     padding: 20px;
-
-    background-color: var(--color-white);
-
+    background-color: var(--color-surface);
     border-bottom: 1px solid var(--color-border);
-
     box-shadow: var(--shadow-md);
   }
 
@@ -2192,30 +2018,6 @@ h3 {
 }
 
 /* ============================================================
-   ACCESSIBILITY
-   ============================================================ */
-
-/*
-  إظهار Focus واضح عند التنقل باستخدام
-  لوحة المفاتيح.
-
-  هذا مهم للـAccessibility.
-
-  لا يظهر عادةً عند الضغط بالماوس،
-  وإنما عند استخدام Keyboard Navigation.
-*/
-
-a:focus-visible,
-button:focus-visible,
-summary:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid var(--color-secondary);
-
-  outline-offset: 4px;
-}
-
-/* ============================================================
    ACCESSIBILITY — REDUCED MOTION
    ============================================================ */
 
@@ -2278,34 +2080,21 @@ textarea:focus-visible {
 
 .whatsapp-float {
   position: fixed;
-
   right: 24px;
   bottom: 24px;
-
   z-index: 900;
-
   width: 60px;
   height: 60px;
-
   display: flex;
-
   align-items: center;
   justify-content: center;
-
-  color: var(--color-white);
-
-  background-color: #25d366;
-
+  color: var(--color-primary);
+  background-color: var(--color-whatsapp);
   border-radius: 50%;
-
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.18);
-
+  box-shadow: var(--shadow-whatsapp);
   visibility: hidden;
-
   opacity: 0;
-
   transform: translateY(15px);
-
   transition:
     opacity 0.3s ease,
     transform 0.3s ease,
@@ -2319,9 +2108,7 @@ textarea:focus-visible {
 
 .whatsapp-float.is-ready {
   visibility: visible;
-
   opacity: 1;
-
   transform: translateY(0);
 }
 
@@ -2331,7 +2118,6 @@ textarea:focus-visible {
 
 .whatsapp-float svg {
   width: 32px;
-
   height: 32px;
 }
 
@@ -2340,8 +2126,7 @@ textarea:focus-visible {
 */
 
 .whatsapp-float:hover {
-  background-color: #20bd5a;
-
+  background-color: var(--color-whatsapp-hover);
   transform: translateY(-4px);
 }
 
@@ -2402,4 +2187,88 @@ textarea:focus-visible {
 
     height: 27px;
   }
+}
+
+
+/* ============================================================
+   THEME TOGGLE
+   ============================================================ */
+
+.theme-toggle {
+  width: 44px;
+  height: 44px;
+
+  display: inline-grid;
+  place-items: center;
+
+  color: var(--color-text);
+  background-color: var(--color-surface);
+
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+
+  font-size: 1.25rem;
+
+  cursor: pointer;
+
+  transition:
+    color var(--transition),
+    background-color var(--transition),
+    border-color var(--transition),
+    transform var(--transition);
+}
+
+.theme-toggle:hover {
+  color: var(--color-secondary-text);
+  border-color: var(--color-secondary-text);
+  transform: rotate(12deg);
+}
+
+.theme-toggle-icon {
+  line-height: 1;
+}
+
+/* إخفاء الزر إذا كان التبديل غير مفعّل */
+.theme-toggle[hidden] {
+  display: none;
+}
+
+/* ============================================================
+   THEME STATES
+   ============================================================ */
+
+/* Placeholder داخل حقول الإدخال */
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+/* العناصر المعطلة */
+button:disabled,
+input:disabled,
+textarea:disabled,
+select:disabled{
+  color: var(--color-disabled-text);
+  background-color: var(--color-disabled-bg);
+  border-color: var(--color-disabled-border);
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+button[aria-disabled="true"],
+a[aria-disabled="true"] {
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+/* Focus واضح ومتناسق في الوضعين */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 4px;
 }

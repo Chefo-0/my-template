@@ -1,4 +1,103 @@
 /* ============================================================
+   00 — THEME MANAGEMENT
+   ============================================================ */
+
+const themeConfig = siteData.theme || {};
+
+const themeToggle = document.querySelector("#theme-toggle");
+
+const themeStorageKey = themeConfig.storageKey || "website-theme";
+
+const allowedThemes = ["light", "dark"];
+
+/*
+  قراءة الوضع المحفوظ.
+  إذا لم يوجد اختيار سابق، نستخدم الوضع الافتراضي.
+*/
+
+function getSavedTheme() {
+  // التأكد من أن الوضع الافتراضي صحيح
+  const defaultTheme = allowedThemes.includes(themeConfig.default)
+    ? themeConfig.default
+    : "light";
+
+  // إذا كان التبديل معطلًا، نتجاهل Local Storage
+  if (themeConfig.allowToggle === false) {
+    return defaultTheme;
+  }
+
+  // قراءة الوضع المحفوظ
+  try {
+    const savedTheme = localStorage.getItem(themeStorageKey);
+
+    if (allowedThemes.includes(savedTheme)) {
+      return savedTheme;
+    }
+  } catch (error) {
+    console.warn("Unable to access localStorage:", error);
+  }
+
+  return defaultTheme;
+}
+
+/*
+  تطبيق الوضع على الصفحة.
+*/
+
+function applyTheme(theme) {
+  if (!allowedThemes.includes(theme)) {
+    return;
+  }
+
+  document.documentElement.setAttribute("data-theme", theme);
+
+  const isDark = theme === "dark";
+
+  if (themeToggle) {
+    themeToggle.setAttribute(
+      "aria-label",
+      isDark ? "Switch to light mode" : "Switch to dark mode",
+    );
+
+    themeToggle.setAttribute("aria-pressed", String(isDark));
+
+    const icon = themeToggle.querySelector(".theme-toggle-icon");
+
+    if (icon) {
+      icon.textContent = isDark ? "☀" : "☾";
+    }
+  }
+}
+
+/*
+  تطبيق الوضع المحفوظ عند تحميل الصفحة.
+*/
+
+let currentTheme = getSavedTheme();
+
+applyTheme(currentTheme);
+
+/*
+  التبديل بين الوضعين.
+*/
+
+if (themeToggle && themeConfig.allowToggle !== false) {
+  themeToggle.addEventListener("click", () => {
+    currentTheme = currentTheme === "light" ? "dark" : "light";
+
+    applyTheme(currentTheme);
+
+    try {
+      localStorage.setItem(themeStorageKey, currentTheme);
+    } catch (error) {
+      console.warn("Unable to save theme preference:", error);
+    }
+  });
+} else if (themeToggle) {
+  themeToggle.hidden = true;
+}
+
+/* ============================================================
    00 — SITE INFORMATION
    ============================================================ */
 
@@ -1070,7 +1169,6 @@ const whatsappButton = document.querySelector("#whatsapp-button");
 */
 
 if (whatsappButton && siteData.contact.whatsapp) {
-
   /*
     تنظيف رقم الهاتف.
 
@@ -1087,7 +1185,6 @@ if (whatsappButton && siteData.contact.whatsapp) {
   */
 
   if (whatsappNumber) {
-
     whatsappButton.href = `https://wa.me/${whatsappNumber}`;
 
     /*
@@ -1101,7 +1198,7 @@ if (whatsappButton && siteData.contact.whatsapp) {
     */
 
     const protectedElements = document.querySelectorAll(
-      ".faq-list, .contact-info, .contact-form"
+      ".faq-list, .contact-info, .contact-form",
     );
 
     /*
@@ -1110,7 +1207,6 @@ if (whatsappButton && siteData.contact.whatsapp) {
     */
 
     function checkWhatsAppOverlap() {
-
       /*
         إذا كان المستخدم يتفاعل مع الزر
         باستخدام لوحة المفاتيح، لا نخفيه.
@@ -1125,7 +1221,6 @@ if (whatsappButton && siteData.contact.whatsapp) {
       let hasOverlap = false;
 
       protectedElements.forEach((element) => {
-
         const elementRect = element.getBoundingClientRect();
 
         /*
@@ -1142,7 +1237,6 @@ if (whatsappButton && siteData.contact.whatsapp) {
         if (isOverlapping) {
           hasOverlap = true;
         }
-
       });
 
       /*
@@ -1162,27 +1256,19 @@ if (whatsappButton && siteData.contact.whatsapp) {
       إعادة التحقق أثناء Scroll.
     */
 
-    window.addEventListener(
-      "scroll",
-      checkWhatsAppOverlap,
-      { passive: true }
-    );
+    window.addEventListener("scroll", checkWhatsAppOverlap, { passive: true });
 
     /*
       إعادة التحقق عند تغيير حجم الشاشة.
     */
 
-    window.addEventListener(
-      "resize",
-      checkWhatsAppOverlap
-    );
+    window.addEventListener("resize", checkWhatsAppOverlap);
 
     /*
       إعادة إظهار الزر بعد انتهاء التركيز عليه.
     */
 
     whatsappButton.addEventListener("blur", checkWhatsAppOverlap);
-
   }
 }
 

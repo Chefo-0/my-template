@@ -154,22 +154,6 @@
 
     لاحقًا يمكننا تغيير الخط حسب نوع المشروع.
   -->
-
-    <link rel="stylesheet" href="css/style.css" />
-    <!--
-    هذا أهم ملف CSS الخاص بالمشروع.
-
-    href يحدد مكان ملف CSS.
-
-    ملفنا موجود داخل:
-    css/style.css
-
-    لذلك كتبنا:
-    css/style.css
-
-    هنا سنضع كل تصميم الموقع.
-  -->
-
     <title id="site-title"></title>
     <!--
     عنوان الصفحة.
@@ -183,7 +167,43 @@
 
     لاحقًا سنغيره حسب العميل أو المشروع.
   -->
-  </head>
+  <!-- تحميل بيانات الموقع أولًا -->
+<script src="js/site-data.js"></script>
+
+<!-- تطبيق الثيم قبل تحميل CSS -->
+<script>
+  (() => {
+    const config = siteData.theme || {};
+    const allowedThemes = ["light", "dark"];
+
+    const defaultTheme = allowedThemes.includes(config.default)
+      ? config.default
+      : "light";
+
+    let theme = defaultTheme;
+
+    // نقرأ الوضع المحفوظ فقط إذا كان التبديل مسموحًا
+    if (config.allowToggle !== false) {
+      try {
+        const savedTheme = localStorage.getItem(
+          config.storageKey || "website-theme",
+        );
+
+        if (allowedThemes.includes(savedTheme)) {
+          theme = savedTheme;
+        }
+      } catch (error) {
+        // إذا تعذر الوصول إلى Local Storage نستخدم الوضع الافتراضي
+      }
+    }
+
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+
+<!-- تحميل CSS بعد تحديد الثيم -->
+<link rel="stylesheet" href="css/style.css" />
+</head>
 
   <body>
     <!--
@@ -297,6 +317,17 @@
       -->
 
         <button
+          class="theme-toggle"
+          id="theme-toggle"
+          type="button"
+          aria-label="Switch to dark mode"
+          aria-pressed="false"
+          title="Switch theme"
+        >
+          <span class="theme-toggle-icon" aria-hidden="true">☾</span>
+        </button>
+
+        <button
           class="menu-toggle"
           type="button"
           aria-label="Open navigation menu"
@@ -322,8 +353,7 @@
           <!--
           هذه العناصر الثلاثة ستشكل أيقونة Hamburger Menu
           باستخدام CSS.
-        -->
-        </button>
+        --></button>
       </div>
     </header>
 
@@ -728,10 +758,7 @@
         />
       </svg>
     </a>
-
-    <!-- ملف بيانات الموقع -->
-    <script src="js/site-data.js"></script>
-
+    
     <!-- ملف وظائف الموقع -->
     <script src="js/script.js"></script>
   </body>

@@ -97,6 +97,74 @@ if (themeToggle && themeConfig.allowToggle !== false) {
   themeToggle.hidden = true;
 }
 
+const sectionDataState = {};
+
+function setMetaContent(selector, value) {
+  const element = document.querySelector(selector);
+
+  if (!element) return;
+
+  element.content = typeof value === "string" ? value.trim() : "";
+}
+
+// Validate safe links
+function isSafeHref(value) {
+  if (typeof value !== "string") return false;
+
+  const link = value.trim();
+
+  if (!link || link === "#") return false;
+
+  // Allow valid section anchors only
+  if (/^#[a-zA-Z][\w-]*$/.test(link)) {
+    return true;
+  }
+
+  // Allow relative paths, but reject protocol-relative URLs
+  if (link.startsWith("/") && !link.startsWith("//")) {
+    return true;
+  }
+
+  // Allow only valid HTTP and HTTPS URLs
+  try {
+    const url = new URL(link);
+
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      Boolean(url.hostname.includes("."))
+    );
+  } catch {
+    return false;
+  }
+}
+
+// Validate email addresses
+function isValidEmail(value) {
+  if (typeof value !== "string") return false;
+
+  const email = value.trim();
+
+  return /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}$/.test(
+    email,
+  );
+}
+
+// Validate phone numbers
+function isValidPhone(value) {
+  if (typeof value !== "string") return false;
+
+  const phone = value.trim();
+
+  // Reject letters and unsupported characters
+  if (!/^\+?[0-9\s()-]+$/.test(phone)) {
+    return false;
+  }
+
+  const digits = phone.replace(/\D/g, "");
+
+  return digits.length >= 7 && digits.length <= 15;
+}
+
 /* ============================================================
    00 — SITE INFORMATION
    ============================================================ */
@@ -110,41 +178,150 @@ if (siteInfo) {
   // Website Language
   document.documentElement.lang = siteInfo.language;
 
-  // Logo
   const siteLogo = document.querySelector("#site-logo");
 
   if (siteLogo) {
-    siteLogo.textContent = siteInfo.logo;
+    const logoConfig = siteInfo.logo;
+
+    // Default Text Logo
+    const fallbackText =
+      typeof logoConfig?.text === "string" && logoConfig.text.trim()
+        ? logoConfig.text.trim()
+        : siteInfo.name || "";
+
+    // Display Text Logo
+    function showTextLogo() {
+      siteLogo.replaceChildren();
+      siteLogo.textContent = fallbackText;
+    }
+
+    siteLogo.replaceChildren();
+
+    // Image Logo
+    if (logoConfig?.type === "image" && isValidImagePath(logoConfig.image)) {
+      const logoImage = document.createElement("img");
+
+      logoImage.alt =
+        typeof logoConfig.alt === "string" && logoConfig.alt.trim()
+          ? logoConfig.alt.trim()
+          : siteInfo.name || "Website Logo";
+
+      logoImage.addEventListener("error", showTextLogo, { once: true });
+
+      logoImage.src = logoConfig.image;
+
+      siteLogo.appendChild(logoImage);
+    } else {
+      showTextLogo();
+    }
   }
 
   // SEO Description
-  const siteDescription = document.querySelector("#site-description");
-
-  if (siteDescription) {
-    siteDescription.content = siteInfo.description;
-  }
+  setMetaContent("#site-description", siteInfo.description);
 
   // Open Graph Title
-  const ogTitle = document.querySelector("#og-title");
-
-  if (ogTitle) {
-    ogTitle.content = siteInfo.ogTitle;
-  }
+  setMetaContent("#og-title", siteInfo.ogTitle);
 
   // Open Graph Description
-  const ogDescription = document.querySelector("#og-description");
-
-  if (ogDescription) {
-    ogDescription.content = siteInfo.ogDescription;
-  }
+  setMetaContent("#og-description", siteInfo.ogDescription);
 
   // Open Graph Image
   const ogImage = document.querySelector("#og-image");
 
-  if (ogImage) {
-    ogImage.content = siteInfo.ogImage;
+  if (
+    ogImage &&
+    isValidImagePath(siteInfo.ogImage) &&
+    isValidImageExtension(siteInfo.ogImage)
+  ) {
+    try {
+      const absoluteImageUrl = new URL(
+        siteInfo.ogImage.trim(),
+        window.location.href,
+      );
+
+      if (
+        absoluteImageUrl.protocol === "http:" ||
+        absoluteImageUrl.protocol === "https:"
+      ) {
+        ogImage.content = absoluteImageUrl.href;
+      } else {
+        ogImage.removeAttribute("content");
+      }
+    } catch {
+      ogImage.removeAttribute("content");
+    }
+  } else if (ogImage) {
+    ogImage.removeAttribute("content");
   }
 }
+
+/* ============================================================
+   THEME BRAND COLORS
+   ============================================================ */
+
+function applyBrandColors() {
+  const colors = siteData.theme?.colors;
+
+  if (!colors) return;
+
+  const root = document.documentElement;
+
+  const colorMap = {
+    primary: "--color-primary",
+    primaryDark: "--color-primary-dark",
+    primaryLight: "--color-primary-light",
+
+    secondary: "--color-secondary",
+    secondaryLight: "--color-secondary-light",
+  };
+
+  Object.entries(colorMap).forEach(([key, variable]) => {
+    const value = colors[key];
+
+    if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)) {
+      root.style.setProperty(variable, value);
+    }
+  });
+}
+
+applyBrandColors();
+
+/* ============================================================
+   THEME TYPOGRAPHY
+   ============================================================ */
+
+function applyTypography() {
+  const typography = siteData.theme?.typography;
+
+  if (!typography) return;
+
+  const root = document.documentElement;
+
+  if (
+    typeof typography.fontFamily === "string" &&
+    typography.fontFamily.trim()
+  ) {
+    root.style.setProperty("--font-primary", typography.fontFamily.trim());
+  }
+
+  if (
+    typeof typography.baseFontSize === "string" &&
+    /^\d+(\.\d+)?(px|rem)$/.test(typography.baseFontSize)
+  ) {
+    root.style.setProperty("--font-size-base", typography.baseFontSize);
+  }
+
+  if (
+    typeof typography.lineHeight === "number" &&
+    typography.lineHeight >= 1 &&
+    typography.lineHeight <= 3
+  ) {
+    root.style.setProperty("--line-height-base", typography.lineHeight);
+  }
+}
+
+applyTypography();
+
 /* ============================================================
    01 — SELECTING ELEMENTS
    ============================================================ */
@@ -251,6 +428,93 @@ document.addEventListener("click", (event) => {
 });
 
 /* ============================================================
+   IMAGE UTILITIES
+   ============================================================ */
+
+function isValidImagePath(path) {
+  if (typeof path !== "string" || !path.trim()) {
+    return false;
+  }
+
+  const normalizedPath = path.trim();
+
+  // Reject unsafe characters and protocol-relative URLs
+  if (
+    normalizedPath.startsWith("//") ||
+    normalizedPath.includes("\\") ||
+    /[\u0000-\u001F]/.test(normalizedPath)
+  ) {
+    return false;
+  }
+
+  try {
+    const url = new URL(normalizedPath, window.location.href);
+
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function isValidImageExtension(path) {
+  if (typeof path !== "string" || !path.trim()) {
+    return false;
+  }
+
+  const imageExtensions = /\.(jpg|jpeg|png|webp|gif|svg)$/i;
+
+  return imageExtensions.test(path.trim().split("?")[0].split("#")[0]);
+}
+
+/* ============================================================
+   IMAGE RENDERING
+   ============================================================ */
+
+function setImage(element, imageData, loading = "lazy") {
+  if (!element) return false;
+
+  const imageContainer = element.closest(".hero-image, .about-image");
+
+  element.removeAttribute("src");
+  element.alt = "";
+
+  if (!imageData || !isValidImagePath(imageData.src)) {
+    if (imageContainer) {
+      imageContainer.hidden = true;
+    } else {
+      element.hidden = true;
+    }
+
+    return false;
+  }
+
+  element.hidden = false;
+
+  if (imageContainer) {
+    imageContainer.hidden = false;
+  }
+
+  element.src = imageData.src.trim();
+
+  element.alt = typeof imageData.alt === "string" ? imageData.alt.trim() : "";
+
+  element.loading = loading;
+  element.decoding = "async";
+
+  element.onerror = () => {
+    element.removeAttribute("src");
+
+    if (imageContainer) {
+      imageContainer.hidden = true;
+    } else {
+      element.hidden = true;
+    }
+  };
+
+  return true;
+}
+
+/* ============================================================
    05 — HEADER ON SCROLL
    ============================================================ */
 
@@ -270,811 +534,1020 @@ window.addEventListener("scroll", () => {
     siteHeader.classList.remove("scrolled");
   }
 });
-
 /* ============================================================
    06 — HERO
    ============================================================ */
 
-/*
-  الحصول على عناصر الـHero.
-*/
+function renderHero() {
+  const content = siteData.hero || {};
 
-const heroEyebrow = document.querySelector("#hero-eyebrow");
+  const heroEyebrow = document.querySelector("#hero-eyebrow");
+  const heroTitle = document.querySelector("#hero-title");
+  const heroDescription = document.querySelector("#hero-description");
 
-const heroTitle = document.querySelector("#hero-title");
+  const heroPrimaryButton = document.querySelector("#hero-primary-button");
+  const heroSecondaryButton = document.querySelector("#hero-secondary-button");
 
-const heroDescription = document.querySelector("#hero-description");
+  const heroImage = document.querySelector("#hero-image");
 
-const heroPrimaryButton = document.querySelector("#hero-primary-button");
+  // Render text fields independently
+  const textFields = [
+    [heroEyebrow, content.eyebrow],
+    [heroTitle, content.title],
+    [heroDescription, content.description],
+  ];
 
-const heroSecondaryButton = document.querySelector("#hero-secondary-button");
+  let hasContent = false;
 
-const heroImage = document.querySelector("#hero-image");
+  textFields.forEach(([element, value]) => {
+    if (!element) return;
 
-/*
-  وضع البيانات داخل الـHTML.
-*/
+    const text = typeof value === "string" ? value.trim() : "";
 
-if (
-  heroEyebrow &&
-  heroTitle &&
-  heroDescription &&
-  heroPrimaryButton &&
-  heroSecondaryButton &&
-  heroImage
-) {
-  heroEyebrow.textContent = siteData.hero.eyebrow;
+    element.textContent = text;
+    element.hidden = !text;
 
-  heroTitle.textContent = siteData.hero.title;
+    if (text) hasContent = true;
+  });
 
-  heroDescription.textContent = siteData.hero.description;
+  // Render buttons safely
+  function renderButton(element, buttonData) {
+    if (!element) return false;
 
-  /*
-    Primary Button
-  */
+    const text =
+      typeof buttonData?.text === "string" ? buttonData.text.trim() : "";
 
-  heroPrimaryButton.textContent = siteData.hero.primaryButton.text;
+    const link =
+      typeof buttonData?.link === "string" ? buttonData.link.trim() : "";
 
-  heroPrimaryButton.href = siteData.hero.primaryButton.link;
+    const isValid = Boolean(text && isSafeHref(link));
 
-  /*
-    Secondary Button
-  */
+    if (isValid) {
+      element.textContent = text;
+      element.href = link;
+      element.hidden = false;
+      return true;
+    }
 
-  heroSecondaryButton.textContent = siteData.hero.secondaryButton.text;
+    element.textContent = "";
+    element.removeAttribute("href");
+    element.hidden = true;
 
-  heroSecondaryButton.href = siteData.hero.secondaryButton.link;
+    return false;
+  }
 
-  /*
-    Hero Image
-  */
+  const hasPrimaryButton = renderButton(
+    heroPrimaryButton,
+    content.primaryButton,
+  );
 
-  heroImage.src = siteData.hero.image.src;
+  const hasSecondaryButton = renderButton(
+    heroSecondaryButton,
+    content.secondaryButton,
+  );
 
-  heroImage.alt = siteData.hero.image.alt;
+  if (hasPrimaryButton || hasSecondaryButton) {
+    hasContent = true;
+  }
 
-  heroImage.loading = "eager";
+  // Hide the buttons wrapper when both buttons are unavailable
+  const heroButtons = document.querySelector(".hero-buttons");
 
-  heroImage.decoding = "async";
+  if (heroButtons) {
+    heroButtons.hidden = !hasPrimaryButton && !hasSecondaryButton;
+  }
 
-  heroImage.setAttribute("fetchpriority", "high");
+  // Render Hero image
+  const hasImage = setImage(heroImage, content.image, "eager");
+
+  if (heroImage && hasImage) {
+    heroImage.setAttribute("fetchpriority", "high");
+    hasContent = true;
+  }
+
+  // Update Hero section availability
+  sectionDataState.hero = hasContent;
 }
 
+renderHero();
 /* ============================================================
    07 — ABOUT
    ============================================================ */
 
-/*
-  الحصول على عناصر الـAbout.
-*/
+function renderAbout() {
+  const content = siteData.about || {};
+  const aboutContent = content.content || {};
 
-const aboutEyebrow = document.querySelector("#about-eyebrow");
+  const aboutEyebrow = document.querySelector("#about-eyebrow");
+  const aboutTitle = document.querySelector("#about-title");
+  const aboutDescription = document.querySelector("#about-description");
 
-const aboutTitle = document.querySelector("#about-title");
+  const aboutImage = document.querySelector("#about-image");
 
-const aboutDescription = document.querySelector("#about-description");
+  const aboutContentTitle = document.querySelector("#about-content-title");
 
-const aboutImage = document.querySelector("#about-image");
+  const aboutContentDescription = document.querySelector(
+    "#about-content-description",
+  );
 
-const aboutContentTitle = document.querySelector("#about-content-title");
+  const aboutButton = document.querySelector("#about-button");
 
-const aboutContentDescription = document.querySelector(
-  "#about-content-description",
-);
+  let hasContent = false;
 
-const aboutButton = document.querySelector("#about-button");
+  // Render text fields independently
+  const textFields = [
+    [aboutEyebrow, content.eyebrow],
+    [aboutTitle, content.title],
+    [aboutDescription, content.description],
+    [aboutContentTitle, aboutContent.title],
+    [aboutContentDescription, aboutContent.description],
+  ];
 
-/*
-  وضع بيانات الـAbout داخل الـHTML.
-*/
+  textFields.forEach(([element, value]) => {
+    if (!element) return;
 
-if (
-  aboutEyebrow &&
-  aboutTitle &&
-  aboutDescription &&
-  aboutImage &&
-  aboutContentTitle &&
-  aboutContentDescription &&
-  aboutButton
-) {
-  aboutEyebrow.textContent = siteData.about.eyebrow;
+    const text = typeof value === "string" ? value.trim() : "";
 
-  aboutTitle.textContent = siteData.about.title;
+    element.textContent = text;
+    element.hidden = !text;
 
-  aboutDescription.textContent = siteData.about.description;
+    if (text) hasContent = true;
+  });
 
-  /*
-    About Image
-  */
+  // Hide the section heading if it has no content
+  const aboutHeading = aboutTitle?.closest(".section-heading");
 
-  aboutImage.src = siteData.about.image.src;
+  if (aboutHeading) {
+    const hasHeadingContent = Boolean(
+      aboutEyebrow?.textContent.trim() ||
+      aboutTitle?.textContent.trim() ||
+      aboutDescription?.textContent.trim(),
+    );
 
-  aboutImage.alt = siteData.about.image.alt;
+    aboutHeading.hidden = !hasHeadingContent;
+  }
 
-  aboutImage.loading = "lazy";
+  // Render About image
+  const hasImage = setImage(aboutImage, content.image, "lazy");
 
-  aboutImage.decoding = "async";
+  if (aboutImage && hasImage) {
+    hasContent = true;
+  }
 
-  /*
-    About Content
-  */
+  // Render About button
+  if (aboutButton) {
+    const buttonText =
+      typeof content.button?.text === "string"
+        ? content.button.text.trim()
+        : "";
 
-  aboutContentTitle.textContent = siteData.about.content.title;
+    const buttonLink =
+      typeof content.button?.link === "string"
+        ? content.button.link.trim()
+        : "";
 
-  aboutContentDescription.textContent = siteData.about.content.description;
+    const isValidButton = Boolean(buttonText && isSafeHref(buttonLink));
 
-  /*
-    About Button
-  */
+    if (isValidButton) {
+      aboutButton.textContent = buttonText;
+      aboutButton.href = buttonLink;
+      aboutButton.hidden = false;
 
-  aboutButton.textContent = siteData.about.button.text;
+      hasContent = true;
+    } else {
+      aboutButton.textContent = "";
+      aboutButton.removeAttribute("href");
+      aboutButton.hidden = true;
+    }
+  }
 
-  aboutButton.href = siteData.about.button.link;
+  // Update About section availability
+  sectionDataState.about = hasContent;
+}
+
+renderAbout();
+
+function setSectionContent(sectionName, content) {
+  const fields = ["eyebrow", "title", "description"];
+
+  let hasContent = false;
+
+  fields.forEach((field) => {
+    const element = document.getElementById(`${sectionName}-${field}`);
+
+    if (!element) return;
+
+    const value =
+      content && typeof content[field] === "string"
+        ? content[field].trim()
+        : "";
+
+    element.textContent = value;
+    element.hidden = value === "";
+
+    if (value !== "") {
+      hasContent = true;
+    }
+  });
+
+  const heading = document
+    .getElementById(`${sectionName}-title`)
+    ?.closest(".section-heading");
+
+  if (heading) {
+    heading.hidden = !hasContent;
+  }
 }
 
 /* ============================================================
    08 — SERVICES
    ============================================================ */
 
-/*
-  نحدد المكان الذي سيتم داخله إنشاء
-  Service Cards.
-*/
+// =======================================================
+// SERVICES SECTION CONTENT
+// =======================================================
 
-const servicesGrid = document.querySelector("#services-grid");
+function renderServicesContent() {
+  setSectionContent("services", siteData.servicesContent);
+}
 
-if (servicesGrid) {
-  siteData.services.forEach((service) => {
+/* ============================================================
+   SERVICES CARDS
+   ============================================================ */
+
+function renderServices() {
+  const servicesGrid = document.querySelector("#services-grid");
+  const servicesSection = document.querySelector("#services");
+
+  if (!servicesGrid || !servicesSection) return;
+
+  // Clear existing cards before rendering
+  servicesGrid.replaceChildren();
+
+  // Safely get services data
+  const services = Array.isArray(siteData.services) ? siteData.services : [];
+
+  // Keep only services with valid title and description
+  const validServices = services.filter((service) => {
+    return (
+      service &&
+      typeof service.title === "string" &&
+      service.title.trim() !== "" &&
+      typeof service.description === "string" &&
+      service.description.trim() !== ""
+    );
+  });
+
+  // Hide the section if there are no valid services
+  sectionDataState.services = validServices.length > 0;
+
+  // Render valid service cards
+  validServices.forEach((service) => {
     const serviceCard = document.createElement("article");
 
     serviceCard.classList.add("service-card", "reveal");
 
-    /*
-      Service Icon
-    */
+    // Service Icon (optional)
+    if (typeof service.icon === "string" && service.icon.trim() !== "") {
+      const serviceIcon = document.createElement("div");
 
-    const serviceIcon = document.createElement("div");
+      serviceIcon.classList.add("service-icon");
+      serviceIcon.textContent = service.icon;
 
-    serviceIcon.classList.add("service-icon");
+      serviceCard.appendChild(serviceIcon);
+    }
 
-    serviceIcon.textContent = service.icon;
-
-    /*
-      Service Title
-    */
-
+    // Service Title
     const serviceTitle = document.createElement("h3");
 
-    serviceTitle.textContent = service.title;
+    serviceTitle.textContent = service.title.trim();
 
-    /*
-      Service Description
-    */
-
+    // Service Description
     const serviceDescription = document.createElement("p");
 
-    serviceDescription.textContent = service.description;
+    serviceDescription.textContent = service.description.trim();
 
-    /*
-      إضافة العناصر داخل الـCard.
-    */
-
-    serviceCard.appendChild(serviceIcon);
-
+    // Add elements to the card
     serviceCard.appendChild(serviceTitle);
-
     serviceCard.appendChild(serviceDescription);
 
+    // Add card to the grid
     servicesGrid.appendChild(serviceCard);
   });
 }
+
+// Render services content and cards
+renderServicesContent();
+renderServices();
 
 /* ============================================================
    09 — PORTFOLIO
    ============================================================ */
 
-/*
-  نحدد المكان الذي سيتم داخله إنشاء
-  Project Cards.
-*/
+// =======================================================
+// PORTFOLIO SECTION CONTENT
+// =======================================================
 
-const portfolioGrid = document.querySelector("#portfolio-grid");
+function renderPortfolioContent() {
+  setSectionContent("portfolio", siteData.portfolioContent);
+}
 
-if (portfolioGrid) {
-  siteData.portfolio.forEach((project) => {
+// =======================================================
+// PORTFOLIO PROJECTS
+// =======================================================
+
+function renderPortfolio() {
+  const portfolioGrid = document.querySelector("#portfolio-grid");
+  const portfolioSection = document.querySelector("#portfolio");
+
+  if (!portfolioGrid || !portfolioSection) return;
+
+  // Clear existing cards before rendering
+  portfolioGrid.replaceChildren();
+
+  // Safely get portfolio data
+  const projects = Array.isArray(siteData.portfolio) ? siteData.portfolio : [];
+
+  // Keep only projects with valid title and description
+  const validProjects = projects.filter((project) => {
+    return (
+      project &&
+      typeof project.title === "string" &&
+      project.title.trim() !== "" &&
+      typeof project.description === "string" &&
+      project.description.trim() !== ""
+    );
+  });
+
+  // Update portfolio section visibility
+  sectionDataState.portfolio = validProjects.length > 0;
+
+  // Render valid projects
+  validProjects.forEach((project) => {
     const portfolioCard = document.createElement("article");
 
     portfolioCard.classList.add("project-card", "reveal");
 
-    /*
-      Project Image Container
-    */
+    // Project Image (optional)
+    if (typeof project.image === "string" && isValidImagePath(project.image)) {
+      const projectImage = document.createElement("div");
 
-    const projectImage = document.createElement("div");
+      projectImage.classList.add("project-image");
 
-    projectImage.classList.add("project-image");
+      const projectImageElement = document.createElement("img");
 
-    /*
-      Project Image
-    */
+      projectImageElement.alt = project.title.trim();
 
-    const projectImageElement = document.createElement("img");
+      setImage(projectImageElement, {
+        src: project.image,
+        alt: project.title.trim(),
+      });
 
-    projectImageElement.src = project.image;
+      projectImage.appendChild(projectImageElement);
+      portfolioCard.appendChild(projectImage);
 
-    projectImageElement.alt = project.title;
+      // Remove image container if image fails to load
+      projectImageElement.addEventListener("error", () => {
+        projectImage.remove();
+      });
+    }
 
-    projectImageElement.loading = "lazy";
-
-    projectImageElement.decoding = "async";
-
-    projectImage.appendChild(projectImageElement);
-
-    /*
-      Project Content
-    */
-
+    // Project Content
     const projectContent = document.createElement("div");
 
     projectContent.classList.add("project-content");
 
-    /*
-      Project Category
-    */
-
-    const projectCategory = document.createElement("span");
-
-    projectCategory.classList.add("project-category");
-
-    projectCategory.textContent = project.category;
-
-    /*
-      Project Title
-    */
-
-    const projectTitle = document.createElement("h3");
-
-    projectTitle.textContent = project.title;
-
-    /*
-      Project Description
-    */
-
-    const projectDescription = document.createElement("p");
-
-    projectDescription.textContent = project.description;
-
-    /*
-      Project Link
-    */
-
-    const projectLink = document.createElement("a");
-
-    projectLink.href = project.link;
-
-    projectLink.classList.add("project-link");
-
-    projectLink.textContent = "View Project";
-
-    /*
-      إذا كان الرابط خارجيًا
-      نضيف الخصائص المناسبة.
-    */
-
+    // Project Category (optional)
     if (
-      project.link.startsWith("http://") ||
-      project.link.startsWith("https://")
+      typeof project.category === "string" &&
+      project.category.trim() !== ""
     ) {
-      projectLink.target = "_blank";
+      const projectCategory = document.createElement("span");
 
-      projectLink.rel = "noopener noreferrer";
+      projectCategory.classList.add("project-category");
+      projectCategory.textContent = project.category.trim();
+
+      projectContent.appendChild(projectCategory);
     }
 
-    /*
-      إضافة العناصر داخل Project Content.
-    */
+    // Project Title
+    const projectTitle = document.createElement("h3");
 
-    projectContent.appendChild(projectCategory);
+    projectTitle.textContent = project.title.trim();
+
+    // Project Description
+    const projectDescription = document.createElement("p");
+
+    projectDescription.textContent = project.description.trim();
 
     projectContent.appendChild(projectTitle);
-
     projectContent.appendChild(projectDescription);
 
-    projectContent.appendChild(projectLink);
+    // Project Link (optional)
+    const projectLinkValue =
+      typeof project.link === "string" ? project.link.trim() : "";
 
-    /*
-      إضافة محتوى الـCard.
-    */
+    if (isSafeHref(projectLinkValue)) {
+      const projectLink = document.createElement("a");
 
-    portfolioCard.appendChild(projectImage);
+      projectLink.href = projectLinkValue;
+      projectLink.classList.add("project-link");
+      projectLink.textContent = "View Project";
+
+      // Open external links in a new tab
+      if (/^https?:\/\//i.test(projectLinkValue)) {
+        projectLink.target = "_blank";
+        projectLink.rel = "noopener noreferrer";
+      }
+
+      projectContent.appendChild(projectLink);
+    }
 
     portfolioCard.appendChild(projectContent);
-
     portfolioGrid.appendChild(portfolioCard);
   });
 }
+
+// =======================================================
+// INITIALIZE PORTFOLIO
+// =======================================================
+
+renderPortfolioContent();
+renderPortfolio();
 
 /* ============================================================
    10 — TESTIMONIALS
    ============================================================ */
 
-/*
-  نحدد المكان الذي سيتم داخله إنشاء
-  Testimonial Cards.
-*/
+// =======================================================
+// TESTIMONIALS SECTION CONTENT
+// =======================================================
 
-const testimonialsGrid = document.querySelector("#testimonials-grid");
+function renderTestimonialsContent() {
+  setSectionContent("testimonials", siteData.testimonialsContent);
+}
 
-if (testimonialsGrid) {
-  siteData.testimonials.forEach((testimonial) => {
+// =======================================================
+// TESTIMONIALS CARDS
+// =======================================================
+// =======================================================
+// TESTIMONIALS CARDS
+// =======================================================
+
+function renderTestimonials() {
+  const testimonialsGrid = document.querySelector("#testimonials-grid");
+  const testimonialsSection = document.querySelector("#testimonials");
+
+  if (!testimonialsGrid || !testimonialsSection) return;
+
+  // Clear existing cards before rendering
+  testimonialsGrid.replaceChildren();
+
+  // Safely get testimonials data
+  const testimonials = Array.isArray(siteData.testimonials)
+    ? siteData.testimonials
+    : [];
+
+  // Keep only testimonials with valid name and message
+  const validTestimonials = testimonials.filter((testimonial) => {
+    return (
+      testimonial &&
+      typeof testimonial.name === "string" &&
+      testimonial.name.trim() !== "" &&
+      typeof testimonial.message === "string" &&
+      testimonial.message.trim() !== ""
+    );
+  });
+
+  // Update testimonials section visibility
+  sectionDataState.testimonials = validTestimonials.length > 0;
+
+  // Render valid testimonials
+  validTestimonials.forEach((testimonial) => {
     const testimonialCard = document.createElement("article");
 
     testimonialCard.classList.add("testimonial-card", "reveal");
 
-    /*
-        Testimonial Message
-      */
-
+    // Testimonial Message
     const testimonialMessage = document.createElement("p");
 
     testimonialMessage.classList.add("testimonial-message");
+    testimonialMessage.textContent = `“${testimonial.message.trim()}”`;
 
-    testimonialMessage.textContent = `"${testimonial.message}"`;
-
-    /*
-        Testimonial Author
-      */
-
+    // Testimonial Author
     const testimonialAuthor = document.createElement("div");
 
     testimonialAuthor.classList.add("testimonial-author");
 
-    /*
-        Author Name
-      */
+    // Author Image (optional)
+    if (
+      typeof testimonial.image === "string" &&
+      isValidImagePath(testimonial.image)
+    ) {
+      const testimonialImage = document.createElement("img");
 
-    const testimonialName = document.createElement("h3");
+      testimonialImage.classList.add("testimonial-image");
 
-    testimonialName.textContent = testimonial.name;
+      setImage(testimonialImage, {
+        src: testimonial.image,
+        alt: `Photo of ${testimonial.name.trim()}`,
+      });
 
-    /*
-        Author Role
-      */
+      // Remove image if it fails to load
+      testimonialImage.addEventListener("error", () => {
+        testimonialImage.remove();
+      });
 
-    const testimonialRole = document.createElement("span");
+      testimonialAuthor.appendChild(testimonialImage);
+    }
 
-    testimonialRole.textContent = testimonial.role;
-
+    // Author Information
     const testimonialInfo = document.createElement("div");
 
     testimonialInfo.classList.add("testimonial-info");
-    /*
-        إضافة البيانات داخل Author.
-      */
+
+    // Author Name
+    const testimonialName = document.createElement("h3");
+
+    testimonialName.textContent = testimonial.name.trim();
+
     testimonialInfo.appendChild(testimonialName);
 
-    testimonialInfo.appendChild(testimonialRole);
+    // Author Role (optional)
+    if (
+      typeof testimonial.role === "string" &&
+      testimonial.role.trim() !== ""
+    ) {
+      const testimonialRole = document.createElement("span");
 
-    /*
-  Testimonial Image
-*/
+      testimonialRole.textContent = testimonial.role.trim();
 
-    const testimonialImage = document.createElement("img");
-    testimonialImage.classList.add("testimonial-image");
+      testimonialInfo.appendChild(testimonialRole);
+    }
 
-    testimonialImage.src = testimonial.image;
-    testimonialImage.alt = `Photo of ${testimonial.name}`;
-    /*
-        إضافة المحتوى داخل الـCard.
-      */
-    testimonialAuthor.appendChild(testimonialImage);
-
+    // Add author information
     testimonialAuthor.appendChild(testimonialInfo);
-    testimonialCard.appendChild(testimonialMessage);
 
+    // Add content to card
+    testimonialCard.appendChild(testimonialMessage);
     testimonialCard.appendChild(testimonialAuthor);
 
+    // Add card to grid
     testimonialsGrid.appendChild(testimonialCard);
   });
 }
+
+// =======================================================
+// INITIALIZE TESTIMONIALS
+// =======================================================
+
+renderTestimonialsContent();
+renderTestimonials();
 
 /* ============================================================
    11 — PRICING
    ============================================================ */
 
-/*
-  نحدد المكان الذي سيتم داخله إنشاء
-  Pricing Cards.
-*/
+// =======================================================
+// PRICING SECTION CONTENT
+// =======================================================
 
-const pricingGrid = document.querySelector("#pricing-grid");
+function renderPricingContent() {
+  setSectionContent("pricing", siteData.pricingContent);
+}
 
-if (pricingGrid) {
-  siteData.pricing.forEach((plan) => {
+function renderPricing() {
+  const pricingGrid = document.querySelector("#pricing-grid");
+
+  if (!pricingGrid) return;
+
+  // Clear existing cards before rendering
+  pricingGrid.replaceChildren();
+
+  // Safely get pricing data
+  const pricingPlans = Array.isArray(siteData.pricing) ? siteData.pricing : [];
+
+  // Keep only plans with valid name and price
+  const validPricing = pricingPlans.filter((plan) => {
+    return (
+      plan &&
+      typeof plan.name === "string" &&
+      plan.name.trim() !== "" &&
+      typeof plan.price === "string" &&
+      plan.price.trim() !== ""
+    );
+  });
+
+  // Update section visibility
+  sectionDataState.pricing = validPricing.length > 0;
+
+  // Render valid pricing plans
+  validPricing.forEach((plan) => {
     const pricingCard = document.createElement("article");
 
     pricingCard.classList.add("pricing-card", "reveal");
 
-    /*
-      إذا كانت الخطة Featured
-      نضيف class إضافية إليها.
-    */
-
-    if (plan.featured) {
+    // Featured plan
+    if (plan.featured === true) {
       pricingCard.classList.add("featured");
+
+      const pricingBadge = document.createElement("span");
+
+      pricingBadge.classList.add("pricing-badge");
+      pricingBadge.textContent = "Popular";
+
+      pricingCard.appendChild(pricingBadge);
     }
 
-    /*
-      Pricing Header
-    */
+    // Plan Name
+    const pricingName = document.createElement("h3");
 
-    const pricingHeader = document.createElement("div");
+    pricingName.classList.add("pricing-name");
+    pricingName.textContent = plan.name.trim();
 
-    pricingHeader.classList.add("pricing-header");
+    pricingCard.appendChild(pricingName);
 
-    /*
-      Plan Name
-    */
-
-    const planName = document.createElement("h3");
-
-    planName.textContent = plan.name;
-
-    /*
-      Plan Description
-    */
-
-    const planDescription = document.createElement("p");
-
-    planDescription.textContent = plan.description;
-
-    /*
-      Pricing Price Container
-    */
-
+    // Price
     const pricingPrice = document.createElement("div");
 
-    pricingPrice.classList.add("pricing-price");
+    pricingPrice.classList.add("price");
+    pricingPrice.textContent = plan.price.trim();
 
-    /*
-      Price
-    */
+    // Billing Period (optional)
+    if (typeof plan.period === "string" && plan.period.trim() !== "") {
+      const pricingPeriod = document.createElement("span");
 
-    const price = document.createElement("span");
+      pricingPeriod.classList.add("pricing-period");
+      pricingPeriod.textContent = ` ${plan.period.trim()}`;
 
-    price.classList.add("price");
+      pricingPrice.appendChild(pricingPeriod);
+    }
 
-    price.textContent = plan.price;
+    pricingCard.appendChild(pricingPrice);
 
-    /*
-      Period
-    */
+    // Plan Description (optional)
+    if (
+      typeof plan.description === "string" &&
+      plan.description.trim() !== ""
+    ) {
+      const pricingDescription = document.createElement("p");
 
-    const period = document.createElement("span");
+      pricingDescription.classList.add("pricing-description");
+      pricingDescription.textContent = plan.description.trim();
 
-    period.classList.add("period");
+      pricingCard.appendChild(pricingDescription);
+    }
 
-    period.textContent = plan.period;
+    // Plan Features (optional)
+    const validFeatures = Array.isArray(plan.features)
+      ? plan.features.filter(
+          (feature) => typeof feature === "string" && feature.trim() !== "",
+        )
+      : [];
 
-    /*
-      تجميع السعر.
-    */
+    if (validFeatures.length > 0) {
+      const featuresList = document.createElement("ul");
 
-    pricingPrice.appendChild(price);
+      featuresList.classList.add("pricing-features");
 
-    pricingPrice.appendChild(period);
+      validFeatures.forEach((feature) => {
+        const featureItem = document.createElement("li");
 
-    /*
-      تجميع Pricing Header.
-    */
+        featureItem.textContent = feature.trim();
 
-    pricingHeader.appendChild(planName);
+        featuresList.appendChild(featureItem);
+      });
 
-    pricingHeader.appendChild(planDescription);
+      pricingCard.appendChild(featuresList);
+    }
 
-    pricingHeader.appendChild(pricingPrice);
+    // Plan Button (optional)
+    const buttonText =
+      typeof plan.buttonText === "string" ? plan.buttonText.trim() : "";
 
-    /*
-      Pricing Features
-    */
+    const buttonLink =
+      typeof plan.buttonLink === "string" ? plan.buttonLink.trim() : "";
 
-    const pricingFeatures = document.createElement("ul");
+    if (buttonText && isSafeHref(buttonLink)) {
+      const pricingButton = document.createElement("a");
 
-    pricingFeatures.classList.add("pricing-features");
+      pricingButton.classList.add("btn", "btn-primary", "pricing-button");
 
-    plan.features.forEach((feature) => {
-      const featureItem = document.createElement("li");
+      pricingButton.textContent = buttonText;
+      pricingButton.href = buttonLink;
 
-      featureItem.textContent = `✓ ${feature}`;
+      // Open external links in a new tab
+      if (/^https?:\/\//i.test(buttonLink)) {
+        pricingButton.target = "_blank";
+        pricingButton.rel = "noopener noreferrer";
+      }
 
-      pricingFeatures.appendChild(featureItem);
-    });
+      pricingCard.appendChild(pricingButton);
+    }
 
-    /*
-      Pricing Button
-    */
-
-    const pricingButton = document.createElement("a");
-
-    pricingButton.href = plan.buttonLink;
-
-    pricingButton.classList.add("btn", "btn-primary");
-
-    pricingButton.textContent = plan.buttonText;
-
-    /*
-      إضافة جميع العناصر داخل Card.
-    */
-
-    pricingCard.appendChild(pricingHeader);
-
-    pricingCard.appendChild(pricingFeatures);
-
-    pricingCard.appendChild(pricingButton);
-
+    // Add card to grid
     pricingGrid.appendChild(pricingCard);
   });
 }
+
+renderPricingContent();
+renderPricing();
 
 /* ============================================================
    12 — FAQ
    ============================================================ */
 
-/*
-  نحدد المكان الذي سيتم داخله إنشاء
-  FAQ Items.
-*/
+function renderFaqContent() {
+  setSectionContent("faq", siteData.faqContent);
+}
 
-const faqList = document.querySelector("#faq-list");
+function renderFAQ() {
+  const faqList = document.querySelector("#faq-list");
 
-if (faqList) {
-  siteData.faq.forEach((item) => {
+  if (!faqList) return;
+
+  // Clear existing FAQ items before rendering
+  faqList.replaceChildren();
+
+  // Safely get FAQ data
+  const faqItems = Array.isArray(siteData.faq) ? siteData.faq : [];
+
+  // Keep only FAQ items with valid question and answer
+  const validFAQs = faqItems.filter((item) => {
+    return (
+      item &&
+      typeof item === "object" &&
+      typeof item.question === "string" &&
+      item.question.trim() !== "" &&
+      typeof item.answer === "string" &&
+      item.answer.trim() !== ""
+    );
+  });
+
+  // Update FAQ section visibility
+  sectionDataState.faq = validFAQs.length > 0;
+
+  // Render valid FAQ items
+  validFAQs.forEach((item) => {
     const faqItem = document.createElement("details");
 
     faqItem.classList.add("faq-item", "reveal");
 
-    /*
-      FAQ Question
-    */
-
+    // FAQ Question
     const faqQuestion = document.createElement("summary");
 
     faqQuestion.classList.add("faq-question");
 
-    /*
-      Question Text
-    */
-
+    // Question Text
     const questionText = document.createElement("span");
 
-    questionText.textContent = item.question;
+    questionText.textContent = item.question.trim();
 
-    /*
-      FAQ Icon
-    */
-
+    // FAQ Icon
     const faqIcon = document.createElement("span");
 
     faqIcon.classList.add("faq-icon");
-
     faqIcon.textContent = "+";
 
-    /*
-      إضافة السؤال والأيقونة.
-    */
-
+    // Add question text and icon
     faqQuestion.appendChild(questionText);
-
     faqQuestion.appendChild(faqIcon);
 
-    /*
-      FAQ Answer Container
-    */
-
+    // FAQ Answer Container
     const faqAnswer = document.createElement("div");
 
     faqAnswer.classList.add("faq-answer");
 
-    /*
-      FAQ Answer Text
-    */
-
+    // FAQ Answer Text
     const faqAnswerText = document.createElement("p");
 
-    faqAnswerText.textContent = item.answer;
+    faqAnswerText.textContent = item.answer.trim();
 
     faqAnswer.appendChild(faqAnswerText);
 
-    /*
-      إضافة السؤال والإجابة
-      داخل FAQ Item.
-    */
-
+    // Add question and answer to FAQ item
     faqItem.appendChild(faqQuestion);
-
     faqItem.appendChild(faqAnswer);
 
+    // Add FAQ item to list
     faqList.appendChild(faqItem);
   });
 
-  /*
-    بعد إنشاء الـFAQ Items
-    نحدد جميع العناصر حتى يعمل الـAccordion.
-  */
+  // Accordion: Allow only one open item at a time
+  const renderedFAQItems = faqList.querySelectorAll(".faq-item");
 
-  const faqItems = document.querySelectorAll(".faq-item");
-
-  faqItems.forEach((item) => {
+  renderedFAQItems.forEach((item) => {
     item.addEventListener("toggle", () => {
-      if (item.open) {
-        faqItems.forEach((otherItem) => {
-          if (otherItem !== item) {
-            otherItem.removeAttribute("open");
-          }
-        });
-      }
+      if (!item.open) return;
+
+      renderedFAQItems.forEach((otherItem) => {
+        if (otherItem !== item && otherItem.open) {
+          otherItem.open = false;
+        }
+      });
     });
   });
 }
+
+renderFaqContent();
+renderFAQ();
 
 /* ============================================================
    13 — CTA
    ============================================================ */
 
-/*
-  الحصول على عناصر الـCTA.
-*/
+function renderCTAContent() {
+  const content = siteData.cta || {};
 
-const ctaEyebrow = document.querySelector("#cta-eyebrow");
+  const ctaSection = document.querySelector("#cta");
+  if (!ctaSection) return;
 
-const ctaTitle = document.querySelector("#cta-title");
+  const ctaEyebrow = document.querySelector("#cta-eyebrow");
+  const ctaTitle = document.querySelector("#cta-title");
+  const ctaDescription = document.querySelector("#cta-description");
+  const ctaButton = document.querySelector("#cta-button");
 
-const ctaDescription = document.querySelector("#cta-description");
+  const eyebrow =
+    typeof content.eyebrow === "string" ? content.eyebrow.trim() : "";
 
-const ctaButton = document.querySelector("#cta-button");
+  const title = typeof content.title === "string" ? content.title.trim() : "";
 
-/*
-  وضع بيانات الـCTA داخل الـHTML.
-*/
+  const description =
+    typeof content.description === "string" ? content.description.trim() : "";
 
-if (ctaEyebrow && ctaTitle && ctaDescription && ctaButton) {
-  ctaEyebrow.textContent = siteData.cta.eyebrow;
+  const buttonText =
+    typeof content.button?.text === "string" ? content.button.text.trim() : "";
 
-  ctaTitle.textContent = siteData.cta.title;
+  const buttonLink =
+    typeof content.button?.link === "string" ? content.button.link.trim() : "";
 
-  ctaDescription.textContent = siteData.cta.description;
+  // Validate the button link before using it
+  const isValidButtonLink = isSafeHref(buttonLink);
 
-  ctaButton.textContent = siteData.cta.button.text;
+  // Check whether the CTA has any meaningful content
+  const hasContent = Boolean(
+    eyebrow || title || description || (buttonText && isValidButtonLink),
+  );
 
-  ctaButton.href = siteData.cta.button.link;
+  if (ctaEyebrow) {
+    ctaEyebrow.textContent = eyebrow;
+    ctaEyebrow.hidden = !eyebrow;
+  }
+
+  if (ctaTitle) {
+    ctaTitle.textContent = title;
+    ctaTitle.hidden = !title;
+  }
+
+  if (ctaDescription) {
+    ctaDescription.textContent = description;
+    ctaDescription.hidden = !description;
+  }
+
+  if (ctaButton) {
+    if (buttonText && isValidButtonLink) {
+      ctaButton.textContent = buttonText;
+      ctaButton.href = buttonLink;
+      ctaButton.hidden = false;
+    } else {
+      ctaButton.removeAttribute("href");
+      ctaButton.textContent = "";
+      ctaButton.hidden = true;
+    }
+  }
+
+  sectionDataState.cta = hasContent;
 }
+
+renderCTAContent();
 
 /* ============================================================
    14 — CONTACT
    ============================================================ */
 
-/*
-  الحصول على عناصر الـContact.
-*/
+function renderContactContent() {
+  const content = siteData.contact || {};
 
-const contactEyebrow = document.querySelector("#contact-eyebrow");
+  const contactEyebrow = document.querySelector("#contact-eyebrow");
+  const contactTitle = document.querySelector("#contact-title");
+  const contactDescription = document.querySelector("#contact-description");
 
-const contactTitle = document.querySelector("#contact-title");
+  const contactEmail = document.querySelector("#contact-email");
+  const contactPhone = document.querySelector("#contact-phone");
+  const contactAddress = document.querySelector("#contact-address");
 
-const contactDescription = document.querySelector("#contact-description");
+  const contactInfo = document.querySelector(".contact-info");
+  const contactFormElement = document.querySelector(".contact-form");
 
-const contactEmail = document.querySelector("#contact-email");
+  const eyebrow =
+    typeof content.eyebrow === "string" ? content.eyebrow.trim() : "";
 
-const contactPhone = document.querySelector("#contact-phone");
+  const title = typeof content.title === "string" ? content.title.trim() : "";
 
-const contactAddress = document.querySelector("#contact-address");
+  const description =
+    typeof content.description === "string" ? content.description.trim() : "";
 
-/*
-  وضع بيانات الـContact داخل الـHTML.
-*/
+  if (contactEyebrow) contactEyebrow.textContent = eyebrow;
+  if (contactTitle) contactTitle.textContent = title;
+  if (contactDescription) contactDescription.textContent = description;
 
-if (
-  contactEyebrow &&
-  contactTitle &&
-  contactDescription &&
-  contactEmail &&
-  contactPhone &&
-  contactAddress
-) {
-  contactEyebrow.textContent = siteData.contact.eyebrow;
+  // Email
+  const email = typeof content.email === "string" ? content.email.trim() : "";
 
-  contactTitle.textContent = siteData.contact.title;
+  const validEmail = isValidEmail(email);
 
-  contactDescription.textContent = siteData.contact.description;
+  if (contactEmail) {
+    const emailItem = contactEmail.closest(".contact-item");
 
-  /*
-    Email
-  */
+    if (validEmail) {
+      contactEmail.textContent = email;
+      contactEmail.href = `mailto:${email}`;
+    } else {
+      contactEmail.textContent = "";
+      contactEmail.removeAttribute("href");
+    }
 
-  contactEmail.textContent = siteData.contact.email;
+    if (emailItem) emailItem.hidden = !validEmail;
+  }
 
-  contactEmail.href = `mailto:${siteData.contact.email}`;
+  // Phone
+  const phone = typeof content.phone === "string" ? content.phone.trim() : "";
 
-  /*
-    Phone
-  */
+  const validPhone = isValidPhone(phone);
 
-  contactPhone.textContent = siteData.contact.phone;
+  if (contactPhone) {
+    const phoneItem = contactPhone.closest(".contact-item");
 
-  contactPhone.href = `tel:${siteData.contact.phone.replace(/\s/g, "")}`;
+    if (validPhone) {
+      contactPhone.textContent = phone;
+      contactPhone.href = `tel:${phone.replace(/[^\d+]/g, "")}`;
+    } else {
+      contactPhone.textContent = "";
+      contactPhone.removeAttribute("href");
+    }
 
-  /*
-    Address
-  */
+    if (phoneItem) phoneItem.hidden = !validPhone;
+  }
 
-  contactAddress.textContent = siteData.contact.address;
+  // Address
+  const address =
+    typeof content.address === "string" ? content.address.trim() : "";
+
+  if (contactAddress) {
+    const addressItem = contactAddress.closest(".contact-item");
+
+    contactAddress.textContent = address;
+
+    if (addressItem) addressItem.hidden = !address;
+  }
+
+  // Contact Information Visibility
+  if (contactInfo) {
+    const hasVisibleItems = contactInfo.querySelector(
+      ".contact-item:not([hidden])",
+    );
+
+    contactInfo.hidden = !hasVisibleItems;
+  }
+
+  // Contact Section Availability
+  sectionDataState.contact = Boolean(
+    eyebrow || title || description || validEmail || validPhone || address,
+  );
 }
+
+renderContactContent();
 
 /* ============================================================
    15 — CONTACT FORM
    ============================================================ */
 
-/*
-  الحصول على الـContact Form.
-*/
-
 const contactForm = document.querySelector(".contact-form");
 
 if (contactForm) {
   contactForm.addEventListener("submit", (event) => {
-    /*
-        منع الـForm من عمل Page Reload.
-      */
-
     event.preventDefault();
-
-    /*
-        التحقق من صحة البيانات
-        باستخدام HTML5 Validation.
-      */
 
     if (!contactForm.checkValidity()) {
       contactForm.reportValidity();
-
       return;
     }
-
-    /*
-        الحصول على بيانات الـForm.
-      */
 
     const formData = new FormData(contactForm);
 
     const name = formData.get("name");
-
     const email = formData.get("email");
-
     const message = formData.get("message");
 
-    /*
-        عرض بيانات الـForm داخل Console
-        أثناء مرحلة التطوير والاختبار.
-
-        لاحقًا عند ربط الـForm
-        بخدمة إرسال حقيقية أو Backend
-        يمكن إزالة هذه الـLogs.
-      */
-
+    // Development log only
     console.log("Name:", name);
-
     console.log("Email:", email);
-
     console.log("Message:", message);
 
-    /*
-        رسالة مؤقتة للمستخدم.
-      */
-
-    alert("Thank you! Your message has been received.");
-
-    /*
-        مسح بيانات الـForm.
-      */
+    // This form does not send messages yet
+    alert(
+      "Thank you! This is a demo form. Your message has not been sent yet.",
+    );
 
     contactForm.reset();
   });
@@ -1084,149 +1557,129 @@ if (contactForm) {
    16 — FOOTER
    ============================================================ */
 
-/*
-  الحصول على عناصر الـFooter.
-*/
-
 const footerBrandName = document.querySelector("#footer-brand-name");
-
 const footerDescription = document.querySelector("#footer-description");
-
 const footerSocialLinks = document.querySelector("#footer-social-links");
-
 const footerCopyright = document.querySelector("#footer-copyright");
 
-if (
-  footerBrandName &&
-  footerDescription &&
-  footerSocialLinks &&
-  footerCopyright
-) {
-  /*
-    Brand Name
-  */
+const footerSiteInfo = siteData.site || {};
+const footerData = siteData.footer || {};
 
-  footerBrandName.textContent = siteData.site.name;
+const brandName =
+  typeof footerSiteInfo.name === "string" ? footerSiteInfo.name.trim() : "";
 
-  /*
-    Description
-  */
+const siteDescription =
+  typeof footerSiteInfo.description === "string"
+    ? footerSiteInfo.description.trim()
+    : "";
 
-  footerDescription.textContent = siteData.site.description;
+const copyrightText =
+  typeof footerData.copyright === "string" ? footerData.copyright.trim() : "";
 
-  /*
-    Social Links
-  */
+if (footerBrandName) {
+  footerBrandName.textContent = brandName;
+}
 
-  siteData.footer.socialLinks.forEach((social) => {
-    const link = document.createElement("a");
+if (footerDescription) {
+  footerDescription.textContent = siteDescription;
+}
 
-    link.href = social.url;
+if (footerSocialLinks) {
+  footerSocialLinks.replaceChildren();
 
-    link.textContent = social.name;
+  const socialLinks = Array.isArray(footerData.socialLinks)
+    ? footerData.socialLinks
+    : [];
 
-    /*
-        إذا كان الرابط خارجيًا
-        نفتح الرابط في Tab جديدة.
-      */
+  socialLinks.forEach((social) => {
+    if (!social || typeof social !== "object") return;
 
-    if (social.url.startsWith("http://") || social.url.startsWith("https://")) {
-      link.target = "_blank";
+    const name = typeof social.name === "string" ? social.name.trim() : "";
 
-      link.rel = "noopener noreferrer";
+    const url = typeof social.url === "string" ? social.url.trim() : "";
+
+    function isValidExternalUrl(value) {
+      if (typeof value !== "string") return false;
+
+      try {
+        const url = new URL(value.trim());
+
+        return (
+          (url.protocol === "https:" || url.protocol === "http:") &&
+          Boolean(url.hostname.includes("."))
+        );
+      } catch {
+        return false;
+      }
     }
 
-    /*
-        تحسين Accessibility.
-      */
+    // Accept only HTTP and HTTPS social links
+    if (!name || !isValidExternalUrl(url)) return;
 
-    link.setAttribute("aria-label", social.name);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.textContent = name;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.setAttribute("aria-label", name);
 
     footerSocialLinks.appendChild(link);
   });
+}
 
-  /*
-    Copyright
-  */
-
-  footerCopyright.textContent = `© ${new Date().getFullYear()} ${
-    siteData.site.name
-  }. ${siteData.footer.copyright}`;
+if (footerCopyright) {
+  footerCopyright.textContent = `© ${new Date().getFullYear()} ${brandName}. ${copyrightText}`;
 }
 
 /* ============================================================
-   17 — WHATSAPP FLOATING BUTTON
+   17 — WHATSAPP BUTTON
    ============================================================ */
-
-/*
-  الحصول على زر WhatsApp.
-*/
 
 const whatsappButton = document.querySelector("#whatsapp-button");
 
-/*
-  التحقق من وجود الزر ورقم WhatsApp.
-*/
+if (whatsappButton) {
+  whatsappButton.removeAttribute("href");
+  whatsappButton.classList.remove("is-ready", "is-hidden");
 
-if (whatsappButton && siteData.contact.whatsapp) {
-  /*
-    تنظيف رقم الهاتف.
+  const rawWhatsAppNumber =
+    typeof siteData.contact?.whatsapp === "string"
+      ? siteData.contact.whatsapp
+      : "";
 
-    إزالة أي رموز أو مسافات أو علامة +.
+  const normalizedWhatsApp = rawWhatsAppNumber.trim();
 
-    WhatsApp يحتاج الرقم بصيغة دولية
-    بدون علامة + أو مسافات.
-  */
+  const hasValidCharacters = /^\+?[0-9\s()-]+$/.test(normalizedWhatsApp);
 
-  const whatsappNumber = siteData.contact.whatsapp.replace(/\D/g, "");
+  const whatsappNumber = normalizedWhatsApp.replace(/\D/g, "");
 
-  /*
-    إنشاء رابط المحادثة.
-  */
+  const isValidWhatsApp =
+    hasValidCharacters &&
+    whatsappNumber.length >= 8 &&
+    whatsappNumber.length <= 15 &&
+    !whatsappNumber.startsWith("0");
 
-  if (whatsappNumber) {
+  if (isValidWhatsApp) {
     whatsappButton.href = `https://wa.me/${whatsappNumber}`;
-
-    /*
-      إظهار الزر بعد تجهيز الرابط.
-    */
-
     whatsappButton.classList.add("is-ready");
-
-    /*
-      العناصر التي لا نريد أن يغطيها الزر.
-    */
+    whatsappButton.hidden = false;
 
     const protectedElements = document.querySelectorAll(
       ".faq-list, .contact-info, .contact-form",
     );
 
-    /*
-      دالة للتحقق من تداخل الزر
-      مع العناصر المهمة.
-    */
-
     function checkWhatsAppOverlap() {
-      /*
-        إذا كان المستخدم يتفاعل مع الزر
-        باستخدام لوحة المفاتيح، لا نخفيه.
-      */
-
-      if (document.activeElement === whatsappButton) {
+      if (whatsappButton.hidden || document.activeElement === whatsappButton) {
         return;
       }
 
       const buttonRect = whatsappButton.getBoundingClientRect();
-
       let hasOverlap = false;
 
       protectedElements.forEach((element) => {
-        const elementRect = element.getBoundingClientRect();
+        if (element.hidden) return;
 
-        /*
-          التحقق من وجود تداخل فعلي
-          بين مساحة الزر والعنصر.
-        */
+        const elementRect = element.getBoundingClientRect();
 
         const isOverlapping =
           buttonRect.left < elementRect.right &&
@@ -1239,62 +1692,56 @@ if (whatsappButton && siteData.contact.whatsapp) {
         }
       });
 
-      /*
-        إخفاء الزر عند وجود تداخل.
-      */
-
       whatsappButton.classList.toggle("is-hidden", hasOverlap);
     }
 
-    /*
-      تشغيل التحقق عند تحميل الصفحة.
-    */
-
     checkWhatsAppOverlap();
 
-    /*
-      إعادة التحقق أثناء Scroll.
-    */
-
-    window.addEventListener("scroll", checkWhatsAppOverlap, { passive: true });
-
-    /*
-      إعادة التحقق عند تغيير حجم الشاشة.
-    */
+    window.addEventListener("scroll", checkWhatsAppOverlap, {
+      passive: true,
+    });
 
     window.addEventListener("resize", checkWhatsAppOverlap);
 
-    /*
-      إعادة إظهار الزر بعد انتهاء التركيز عليه.
-    */
-
     whatsappButton.addEventListener("blur", checkWhatsAppOverlap);
+  } else {
+    whatsappButton.hidden = true;
   }
 }
-
 /* ============================================================
    18 — SCROLL REVEAL
    ============================================================ */
 
-/*
-  نتحقق أولًا من دعم المتصفح
-  لـIntersectionObserver.
-*/
+// Keep the observer accessible to other functions
+let revealObserver = null;
 
+// Observe reveal elements that are currently available
+function observeRevealElements() {
+  const revealElements = document.querySelectorAll(
+    ".reveal:not(.reveal-visible)",
+  );
+
+  revealElements.forEach((element) => {
+    // Ignore elements inside hidden sections or hidden containers
+    if (element.closest("[hidden]")) return;
+
+    // Avoid observing the same element more than once
+    if (revealObserver) {
+      revealObserver.observe(element);
+    }
+  });
+}
+
+// Check browser support
 if ("IntersectionObserver" in window) {
-  /*
-    IntersectionObserver
-    يراقب العناصر ويكتشف متى تظهر داخل الشاشة.
-  */
-
-  const revealObserver = new IntersectionObserver(
+  revealObserver = new IntersectionObserver(
     (entries, observer) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("reveal-visible");
+        if (!entry.isIntersecting) return;
 
-          observer.unobserve(entry.target);
-        }
+        entry.target.classList.add("reveal-visible");
+
+        observer.unobserve(entry.target);
       });
     },
     {
@@ -1302,35 +1749,66 @@ if ("IntersectionObserver" in window) {
     },
   );
 
-  /*
-    دالة تقوم بإضافة جميع عناصر
-    .reveal إلى الـObserver.
-  */
-
-  function observeRevealElements() {
-    const revealElements = document.querySelectorAll(".reveal");
-
-    revealElements.forEach((element) => {
-      revealObserver.observe(element);
-    });
-  }
-
-  /*
-    تشغيل Scroll Reveal
-    بعد إنشاء جميع الـDynamic Elements.
-  */
-
   observeRevealElements();
 } else {
-  /*
-    إذا كان المتصفح لا يدعم
-    IntersectionObserver
-    نظهر العناصر بشكل طبيعي.
-  */
-
-  const revealElements = document.querySelectorAll(".reveal");
-
-  revealElements.forEach((element) => {
+  // Show all reveal elements if IntersectionObserver is unsupported
+  document.querySelectorAll(".reveal").forEach((element) => {
     element.classList.add("reveal-visible");
   });
 }
+// ============================================================
+// 19 — SECTION VISIBILITY
+// ============================================================
+
+function manageSectionVisibility() {
+  const sectionConfig = siteData.settings?.sections || {};
+
+  const sectionMap = {
+    hero: "home",
+    about: "about",
+    services: "services",
+    portfolio: "portfolio",
+    testimonials: "testimonials",
+    pricing: "pricing",
+    faq: "faq",
+    cta: "cta",
+    contact: "contact",
+  };
+
+  Object.entries(sectionMap).forEach(([sectionName, sectionId]) => {
+    const section = document.getElementById(sectionId);
+
+    if (!section) return;
+
+    // Check whether the section has valid content
+    const hasValidData = sectionDataState[sectionName] === true;
+
+    // Check whether the user enabled this section
+    const isEnabled = sectionConfig[sectionName] !== false;
+
+    // Determine final visibility
+    const isVisible = isEnabled && hasValidData;
+
+    section.hidden = !isVisible;
+
+    // Update navigation links
+    const navigationLinks = document.querySelectorAll(
+      `a[href="#${sectionId}"]`,
+    );
+
+    navigationLinks.forEach((link) => {
+      const navItem = link.closest("li");
+
+      if (navItem) {
+        navItem.hidden = !isVisible;
+      } else {
+        link.hidden = !isVisible;
+      }
+    });
+  });
+
+  // Observe reveal elements after updating section visibility
+  observeRevealElements();
+}
+
+manageSectionVisibility();

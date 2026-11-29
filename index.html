@@ -167,43 +167,43 @@
 
     لاحقًا سنغيره حسب العميل أو المشروع.
   -->
-  <!-- تحميل بيانات الموقع أولًا -->
-<script src="js/site-data.js"></script>
+    <!-- تحميل بيانات الموقع أولًا -->
+    <script src="js/site-data.js"></script>
 
-<!-- تطبيق الثيم قبل تحميل CSS -->
-<script>
-  (() => {
-    const config = siteData.theme || {};
-    const allowedThemes = ["light", "dark"];
+    <!-- تطبيق الثيم قبل تحميل CSS -->
+    <script>
+      (() => {
+        const config = siteData.theme || {};
+        const allowedThemes = ["light", "dark"];
 
-    const defaultTheme = allowedThemes.includes(config.default)
-      ? config.default
-      : "light";
+        const defaultTheme = allowedThemes.includes(config.default)
+          ? config.default
+          : "light";
 
-    let theme = defaultTheme;
+        let theme = defaultTheme;
 
-    // نقرأ الوضع المحفوظ فقط إذا كان التبديل مسموحًا
-    if (config.allowToggle !== false) {
-      try {
-        const savedTheme = localStorage.getItem(
-          config.storageKey || "website-theme",
-        );
+        // نقرأ الوضع المحفوظ فقط إذا كان التبديل مسموحًا
+        if (config.allowToggle !== false) {
+          try {
+            const savedTheme = localStorage.getItem(
+              config.storageKey || "website-theme",
+            );
 
-        if (allowedThemes.includes(savedTheme)) {
-          theme = savedTheme;
+            if (allowedThemes.includes(savedTheme)) {
+              theme = savedTheme;
+            }
+          } catch (error) {
+            // إذا تعذر الوصول إلى Local Storage نستخدم الوضع الافتراضي
+          }
         }
-      } catch (error) {
-        // إذا تعذر الوصول إلى Local Storage نستخدم الوضع الافتراضي
-      }
-    }
 
-    document.documentElement.setAttribute("data-theme", theme);
-  })();
-</script>
+        document.documentElement.setAttribute("data-theme", theme);
+      })();
+    </script>
 
-<!-- تحميل CSS بعد تحديد الثيم -->
-<link rel="stylesheet" href="css/style.css" />
-</head>
+    <!-- تحميل CSS بعد تحديد الثيم -->
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
 
   <body>
     <!--
@@ -449,16 +449,11 @@
         <div class="container">
           <!-- عنوان القسم -->
           <div class="section-heading">
-            <!-- العنوان الصغير -->
-            <span class="eyebrow"> What We Do </span>
+            <span class="eyebrow" id="services-eyebrow"></span>
 
-            <!-- العنوان الرئيسي -->
-            <h2>Our Services</h2>
+            <h2 id="services-title"></h2>
 
-            <!-- وصف القسم -->
-            <p>
-              Professional digital services designed to help your business grow.
-            </p>
+            <p id="services-description"></p>
           </div>
 
           <!--
@@ -482,14 +477,11 @@
         <div class="container">
           <!-- عنوان القسم -->
           <div class="section-heading">
-            <!-- العنوان الصغير -->
-            <span class="eyebrow"> Our Work </span>
+            <span class="eyebrow" id="portfolio-eyebrow"></span>
 
-            <!-- العنوان الرئيسي -->
-            <h2>Recent Projects</h2>
+            <h2 id="portfolio-title"></h2>
 
-            <!-- وصف القسم -->
-            <p>A selection of projects we have created for our clients.</p>
+            <p id="portfolio-description"></p>
           </div>
 
           <!--
@@ -512,11 +504,11 @@
       <section class="testimonials section" id="testimonials">
         <div class="container">
           <div class="section-heading">
-            <span class="eyebrow"> Testimonials </span>
+            <span class="eyebrow" id="testimonials-eyebrow"></span>
 
-            <h2>What Our Clients Say</h2>
+            <h2 id="testimonials-title"></h2>
 
-            <p>Feedback from clients we have worked with.</p>
+            <p id="testimonials-description"></p>
           </div>
 
           <div class="testimonials-grid" id="testimonials-grid"></div>
@@ -530,11 +522,11 @@
       <section class="pricing section" id="pricing">
         <div class="container">
           <div class="section-heading">
-            <p class="eyebrow">Pricing</p>
+            <p class="eyebrow" id="pricing-eyebrow"></p>
 
-            <h2>Simple Plans</h2>
+            <h2 id="pricing-title"></h2>
 
-            <p>Choose the plan that fits your needs.</p>
+            <p id="pricing-description"></p>
           </div>
 
           <div class="pricing-grid" id="pricing-grid"></div>
@@ -548,17 +540,10 @@
       <section class="faq section" id="faq">
         <div class="container">
           <div class="section-heading">
-            <p class="eyebrow">FAQ</p>
-
-            <h2>Frequently Asked Questions</h2>
+            <p class="eyebrow" id="faq-eyebrow"></p>
+            <h2 id="faq-title"></h2>
+            <p id="faq-description"></p>
           </div>
-
-          <!--
-          JavaScript سيقوم بإنشاء
-          عناصر FAQ داخل هذه الحاوية
-          من بيانات siteData.faq
-          -->
-
           <div class="faq-list" id="faq-list"></div>
         </div>
       </section>
@@ -567,7 +552,7 @@
       <!-- CTA SECTION                                             -->
       <!-- ======================================================= -->
 
-      <section class="cta-section">
+      <section class="cta-section" id="cta">
         <div class="container">
           <div class="cta-content">
             <p class="eyebrow" id="cta-eyebrow"></p>
@@ -758,7 +743,7 @@
         />
       </svg>
     </a>
-    
+
     <!-- ملف وظائف الموقع -->
     <script src="js/script.js"></script>
   </body>

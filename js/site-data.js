@@ -1,9 +1,27 @@
 const siteData = {
+  settings: {
+    sections: {
+      hero: true,
+      about: true,
+      services: true,
+      portfolio: true,
+      testimonials: true,
+      pricing: true,
+      faq: true,
+      cta: true,
+      contact: true,
+    },
+  },
   site: {
     name: "NovaTech",
     title: "NovaTech | Digital Agency",
     description: "We build modern digital experiences",
-    logo: "NovaTech",
+    logo: {
+      type: "text",
+      text: "NovaTech",
+      image: "assets/images/logo.png",
+      alt: "NovaTech Logo",
+    },
     ogTitle: "NovaTech | Digital Agency",
     ogDescription: "We build modern digital experiences",
     ogImage: "assets/images/og-image.jpg",
@@ -13,6 +31,26 @@ const siteData = {
     default: "light",
     allowToggle: true,
     storageKey: "novatech-theme",
+
+    colors: {
+      primary: "#0b1833",
+      primaryDark: "#071125",
+      primaryLight: "#14284d",
+      secondary: "#c9a45c",
+      secondaryLight: "#dfc27d",
+      background: "#f7f8fa",
+      surface: "#ffffff",
+      surfaceMuted: "#f1f3f6",
+      text: "#172033",
+      textMuted: "#667085",
+      border: "#e4e7ec",
+      borderStrong: "#cbd1da",
+    },
+    typography: {
+      fontFamily: '"Inter", sans-serif',
+      baseFontSize: "16px",
+      lineHeight: 1.6,
+    },
   },
   hero: {
     eyebrow: "NovaTech",
@@ -61,6 +99,12 @@ const siteData = {
       link: "#contact",
     },
   },
+  servicesContent: {
+    eyebrow: "Our Expertise",
+    title: "What We Can Do For You",
+    description:
+      "We provide creative solutions to help businesses succeed in the digital world.",
+  },
   services: [
     {
       icon: "💻",
@@ -82,6 +126,12 @@ const siteData = {
         "We help protect your digital products and business from security threats.",
     },
   ],
+  portfolioContent: {
+    eyebrow: "Our Experience",
+    title: "Projects That Make a Difference",
+    description: "Explore some of our latest creative and digital projects.",
+  },
+
   portfolio: [
     {
       image: "assets/images/project-1.jpg",
@@ -110,6 +160,11 @@ const siteData = {
       link: "#",
     },
   ],
+  testimonialsContent: {
+    eyebrow: "Client Stories",
+    title: "Trusted By Businesses",
+    description: "Discover how our work helps clients achieve their goals.",
+  },
   testimonials: [
     {
       name: "Ahmed Hassan",
@@ -135,6 +190,11 @@ const siteData = {
       image: "assets/images/client-omar.jpg",
     },
   ],
+  pricingContent: {
+    eyebrow: "Our Plans",
+    title: "Find The Right Plan For You",
+    description: "Flexible pricing designed around your business needs.",
+  },
   pricing: [
     {
       name: "Starter",
@@ -149,6 +209,7 @@ const siteData = {
       ],
       buttonText: "Get Started",
       buttonLink: "#contact",
+      featured: false,
     },
 
     {
@@ -183,8 +244,15 @@ const siteData = {
       ],
       buttonText: "Contact Us",
       buttonLink: "#contact",
+      featured: false,
     },
   ],
+  faqContent: {
+    eyebrow: "Faq",
+    title: "Frequently Asked Questions",
+    description:
+      "Find answers to common questions about our services and processes.",
+  },
   faq: [
     {
       question: "How long does it take to build a website?",
